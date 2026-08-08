@@ -1,0 +1,2087 @@
+<!DOCTYPE html>
+<html lang="zh-CN" style="background:#0d0d0f">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OhMyMeme</title>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #0d0d0f;
+  --surface: #151517;
+  --surface-2: #1a1a1d;
+  --card: #1e1e22;
+  --card-hover: #25252a;
+  --border: #2a2a2f;
+  --border-light: #333338;
+  --fg: #e4e4e7;
+  --fg-secondary: #a1a1aa;
+  --muted: #71717a;
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-muted: rgba(59, 130, 246, 0.1);
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,.3), 0 1px 2px rgba(0,0,0,.2);
+  --shadow-lg: 0 4px 24px rgba(0,0,0,.5);
+  --transition: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+html { font-size: 14px; border-radius: 10px; overflow: hidden; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  overflow: hidden;
+  height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  border-radius: 10px; overflow: hidden;
+}
+#app {
+  display: flex; flex-direction: column; height: 100vh; max-width: 920px;
+  margin: 0 auto; padding: 0 16px; background: var(--bg); border-radius: 10px;
+  overflow: hidden;
+}
+
+/* Title */
+#titlebar {
+  display: flex; align-items: center; gap: 4px;
+  padding: 10px 4px 8px; flex-shrink: 0; cursor: move;
+  -webkit-user-select: none; user-select: none;
+}
+#titlebar .logo {
+  font-size: 15px; font-weight: 600; letter-spacing: -0.02em;
+  color: var(--fg); padding: 0 8px; cursor: move;
+}
+#titlebar .logo span { color: var(--accent); }
+#titlebar .spacer { flex: 1; cursor: move; }
+.title-btn {
+  background: transparent; border: none; color: var(--muted);
+  font-size: 12.5px; cursor: pointer; padding: 5px 12px;
+  border-radius: var(--radius-sm); transition: all var(--transition);
+  font-family: inherit; letter-spacing: 0.01em;
+}
+.title-btn:hover { background: var(--surface-2); color: var(--fg); }
+.title-btn:active { background: var(--card); transform: scale(0.97); }
+
+/* Search */
+#search-wrap { position: relative; margin-bottom: 10px; flex-shrink: 0; }
+#search {
+  width: 100%; padding: 9px 14px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--fg);
+  font-size: 13.5px; outline: none; transition: all var(--transition);
+  font-family: inherit;
+}
+#search:focus { border-color: var(--accent); background: var(--surface-2); }
+#search::placeholder { color: var(--muted); }
+
+/* Tags */
+#tagbar {
+  display: flex; gap: 4px; flex-wrap: nowrap; overflow-x: auto;
+  padding: 2px 0 10px; flex-shrink: 0;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+#tagbar::-webkit-scrollbar { display: none; }
+.tag {
+  padding: 3px 11px; border-radius: 100px; font-size: 11.5px;
+  cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  background: var(--surface-2); color: var(--muted);
+  border: 1px solid transparent; transition: all var(--transition);
+  user-select: none;
+}
+.tag:hover { color: var(--fg-secondary); border-color: var(--border-light); }
+.tag.active { background: var(--accent-muted); color: var(--accent); border-color: var(--accent); }
+
+/* Collection bar */
+#colbar {
+  display: flex; gap: 4px; flex-wrap: nowrap; overflow-x: auto;
+  padding: 2px 0 10px; flex-shrink: 0;
+  scrollbar-width: none; -ms-overflow-style: none;
+  cursor: grab;
+}
+#colbar::-webkit-scrollbar { display: none; }
+#colbar.is-dragging { cursor: grabbing; user-select: none; }
+.col-tag {
+  padding: 3px 11px; border-radius: 100px; font-size: 11.5px;
+  cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  background: var(--card); color: var(--muted);
+  border: 1px solid var(--border); transition: all var(--transition);
+  user-select: none;
+}
+.col-tag:hover { color: var(--fg-secondary); border-color: var(--border-light); }
+.col-tag.active { background: var(--accent-muted); color: var(--accent); border-color: var(--accent); }
+.col-tag.collection-drop-target { border-color: var(--accent); color: var(--accent); }
+.col-tag.collection-drop-target::after { content: '放到此分组'; margin-left: 6px; opacity: .7; }
+
+/* Grid */
+#grid-wrap { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 2px 0 8px; }
+#grid-wrap::-webkit-scrollbar { width: 5px; }
+#grid-wrap::-webkit-scrollbar-track { background: transparent; }
+#grid-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 100px; }
+#grid-wrap::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+#meme-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px; padding-bottom: 4px;
+  user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
+}
+.meme-card {
+  background: var(--card); border-radius: var(--radius);
+  overflow: hidden; cursor: pointer; position: relative;
+  aspect-ratio: 1; border: 1px solid var(--border);
+  transition: all var(--transition);
+  user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
+  touch-action: none;
+}
+.meme-card:hover {
+  border-color: var(--accent); transform: translateY(-1px);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.meme-card:active { transform: scale(0.97); }
+.meme-card img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
+  pointer-events: none;
+}
+.meme-card .name {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  padding: 20px 7px 5px 7px;
+  background: linear-gradient(transparent, rgba(0,0,0,.75));
+  font-size: 10.5px; color: rgba(255,255,255,.8);
+  text-overflow: ellipsis; overflow: hidden; white-space: nowrap;
+  line-height: 1.4;
+  user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
+  pointer-events: none;
+}
+.meme-card .gif-badge {
+  position: absolute; top: 5px; left: 5px;
+  background: rgba(0,0,0,.6); color: #fff;
+  font-size: 9px; font-weight: 600; padding: 1px 6px;
+  border-radius: 4px; letter-spacing: 0.04em;
+  backdrop-filter: blur(4px);
+  user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
+  pointer-events: none;
+}
+.meme-card .gif-badge.stego-badge {
+  background: rgba(176,120,42,.9);
+}
+
+/* Empty */
+#empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100%; color: var(--muted); gap: 10px;
+}
+#empty .icon { font-size: 38px; line-height: 1; }
+#empty .text { font-size: 13.5px; }
+
+/* Toast */
+#toast {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--surface); color: var(--fg); padding: 9px 22px;
+  border-radius: var(--radius); font-size: 13px;
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-lg); pointer-events: none; z-index: 999;
+  opacity: 0; transition: all 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  white-space: nowrap;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Loading */
+#loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: var(--bg); z-index: 10; transition: opacity 300ms;
+}
+#loading.hidden { opacity: 0; pointer-events: none; }
+.spinner { width: 22px; height: 22px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Context Menu */
+#ctx-menu, #collection-ctx-menu {
+  position: fixed; z-index: 200;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  min-width: 150px;
+  padding: 4px;
+  display: none;
+  animation: fadeIn .1s ease;
+}
+#ctx-menu.show, #collection-ctx-menu.show { display: block; }
+.ctx-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 12px; font-size: 12.5px; color: var(--fg);
+  border-radius: var(--radius-sm);
+  cursor: pointer; white-space: nowrap;
+  transition: background var(--transition);
+  user-select: none;
+  border: none; background: none; width: 100%; font-family: inherit; text-align: left;
+}
+.ctx-item:hover { background: var(--card); color: var(--fg); }
+.ctx-item.danger { color: #ef4444; }
+.ctx-item.danger:hover { background: rgba(239,68,68,.1); }
+.ctx-item.disabled { color: var(--muted); cursor: not-allowed; }
+.ctx-item.disabled:hover { background: transparent; }
+.ctx-divider { height: 1px; background: var(--border); margin: 4px 8px; }
+/* Group dialogs */
+.feature-modal {
+  position: fixed; inset: 0; z-index: 420;
+  display: flex; align-items: center; justify-content: center;
+  padding: 18px; background: rgba(0,0,0,.62);
+  animation: fadeIn .15s ease;
+}
+.group-dialog {
+  width: min(620px, 100%); max-height: min(560px, calc(100vh - 36px));
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+}
+.group-dialog.compact { width: min(420px, 100%); }
+.group-dialog-head { padding: 18px 20px 12px; }
+.group-dialog-title { font-size: 15px; font-weight: 600; color: var(--fg); }
+.group-dialog-copy { margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+.group-dialog-body { padding: 0 20px 16px; overflow: hidden; }
+.group-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.group-field label { font-size: 11.5px; color: var(--fg-secondary); }
+.group-field input, .group-field select {
+  width: 100%; height: 36px; padding: 0 11px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--card); color: var(--fg); outline: none;
+  font: inherit;
+}
+.group-field input:focus, .group-field select:focus { border-color: var(--accent); }
+.group-picker-tools {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+}
+.group-picker-tools input { flex: 1; min-width: 0; }
+.group-picker-tools input {
+  height: 34px; padding: 0 11px; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); background: var(--card); color: var(--fg);
+  outline: none; font: inherit;
+}
+.group-picker-tools input:focus { border-color: var(--accent); }
+.group-picker-count { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.group-meme-list {
+  height: 260px; overflow-y: auto; padding: 2px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+  grid-auto-rows: 104px; gap: 8px;
+}
+.group-meme-option {
+  position: relative; min-width: 0; overflow: hidden;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--card); color: var(--fg); cursor: pointer;
+  padding: 0; font: inherit;
+}
+.group-meme-option:hover { border-color: var(--border-light); }
+.group-meme-option.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.group-meme-option img { width: 100%; height: 78px; display: block; object-fit: cover; }
+.group-meme-option span {
+  display: block; padding: 5px 6px; overflow: hidden;
+  color: var(--fg-secondary); font-size: 10.5px;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.group-meme-check {
+  position: absolute; top: 5px; right: 5px; width: 18px; height: 18px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: rgba(0,0,0,.66); color: #fff;
+  font-size: 11px; opacity: 0;
+}
+.group-meme-option.selected .group-meme-check { opacity: 1; background: var(--accent); }
+.group-picker-empty {
+  grid-column: 1 / -1; display: flex; align-items: center;
+  justify-content: center; color: var(--muted); font-size: 12px;
+}
+.group-dialog-footer {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  padding: 12px 20px; border-top: 1px solid var(--border);
+}
+.group-dialog-footer .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Drag and drop */
+.meme-card.drag-over { border-color: var(--accent); }
+.icon-btn.active { background: var(--accent-muted); }
+.icon-btn.active svg path { fill: var(--accent); }
+.meme-card.sort-enabled { cursor: grab; }
+.meme-card.sort-enabled:active { cursor: grabbing; }
+.sort-placeholder {
+  border: 1px dashed var(--accent); background: var(--accent-muted);
+  box-shadow: inset 0 0 0 1px rgba(212, 165, 116, .2);
+}
+.sort-drag-ghost {
+  position: fixed; z-index: 10000; pointer-events: none; margin: 0;
+  opacity: .94; cursor: grabbing; transition: none !important;
+  transform: scale(.96); box-shadow: var(--shadow-lg);
+}
+.route-drag-ghost {
+  position: fixed; z-index: 10000; pointer-events: none; margin: 0;
+  width: 88px; height: 88px; opacity: .9; overflow: hidden;
+  transform: scale(.94); transition: none !important;
+  box-shadow: var(--shadow-lg); border-color: var(--accent);
+}
+.meme-card.route-source-active { opacity: .55; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 7px 18px; font-size: 12.5px; font-family: inherit;
+  border-radius: var(--radius-sm); cursor: pointer; line-height: 1.4;
+  transition: all var(--transition); user-select: none;
+  border: 1px solid transparent; background: transparent; color: var(--fg);
+  white-space: nowrap; text-decoration: none; outline: none;
+}
+.btn:active { transform: scale(0.96); }
+.btn:disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-primary:focus-visible { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.btn-secondary { background: transparent; color: var(--fg); border-color: var(--border); }
+.btn-secondary:hover { background: var(--card); border-color: var(--border-light); }
+.btn-secondary:focus-visible { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--border-light); }
+.btn-ghost { background: transparent; color: var(--muted); border-color: transparent; }
+.btn-ghost:hover { background: var(--surface-2); color: var(--fg); }
+.btn-ghost:focus-visible { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--border-light); }
+.btn-danger { background: #ef4444; color: #fff; border-color: #ef4444; }
+.btn-danger:hover { background: #f87171; border-color: #f87171; }
+.btn-danger:focus-visible { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #ef4444; }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.btn-xs { padding: 4px 8px; font-size: 11px; }
+.btn-flex { flex: 1; }
+.icon-btn {
+  background: transparent; border: none; cursor: pointer;
+  padding: 5px; border-radius: var(--radius-sm);
+  transition: all var(--transition); line-height: 0;
+}
+.icon-btn:hover { background: var(--surface-2); }
+.icon-btn:active { transform: scale(0.93); }
+.icon-btn svg { width: 16px; height: 16px; display: block; }
+.icon-btn svg path { fill: var(--muted); transition: fill var(--transition); }
+.icon-btn:hover svg path { fill: var(--fg); }
+
+/* Drop overlay */
+#drop-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(13,13,15,.75);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 150ms ease;
+  border: 3px dashed var(--accent);
+}
+#drop-overlay.drag-over { opacity: 1; }
+#drop-overlay .drop-content {
+  font-size: 18px; font-weight: 500; color: var(--accent);
+  padding: 40px 60px; border-radius: var(--radius-lg);
+  background: var(--surface); border: 1px solid var(--accent);
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="titlebar">
+    <div class="logo">OhMy<span>Meme</span></div>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="sort-mode-btn" onclick="toggleSortMode()" title="排序">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h14v2H3V6zm0 5h10v2H3v-2zm0 5h6v2H3v-2zm15-5 3 3-3 3v-2h-4v-2h4v-2z"/></svg>
+    </button>
+    <button class="icon-btn" onclick="syncUpload()" title="上传到远端">
+      <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><path d="M481.749333 353.792c16.682667-16.64 43.690667-16.64 60.373334 0l120.917333 120.832 3.541333 4.010667a42.666667 42.666667 0 0 1-63.872 56.32L554.666667 486.954667V896a42.666667 42.666667 0 0 1-85.333334 0v-409.173333l-48.170666 48.128a42.666667 42.666667 0 0 1-60.330667 0l-3.541333-4.010667a42.666667 42.666667 0 0 1 3.541333-56.32zM512 85.333333c122.538667 0 227.84 73.813333 273.92 179.370667A213.333333 213.333333 0 0 1 725.333333 682.666667a42.666667 42.666667 0 0 1-4.992-85.034667L725.333333 597.333333a128 128 0 0 0 36.394667-250.794666l-38.144-11.264-15.914667-36.437334a213.376 213.376 0 0 0-407.296 58.026667l-7.381333 58.368-57.173333 13.824A85.418667 85.418667 0 0 0 256 597.333333h42.666667a42.666667 42.666667 0 0 1 0 85.333334H256a170.666667 170.666667 0 0 1-40.277333-336.554667A298.709333 298.709333 0 0 1 512 85.333333z"/></svg>
+    </button>
+    <button class="icon-btn" onclick="syncDownload()" title="从远端下载">
+      <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+        <path d="M512 85.333333c122.538667 0 227.84 73.813333 273.92 179.370667A213.333333 213.333333 0 0 1 725.333333 682.666667a42.666667 42.666667 0 0 1-4.992-85.034667L725.333333 597.333333a128 128 0 0 0 36.394667-250.794666l-38.144-11.264-15.914667-36.437334a213.376 213.376 0 0 0-407.296 58.026667l-7.381333 58.368-57.173333 13.824A85.418667 85.418667 0 0 0 256 597.333333h42.666667a42.666667 42.666667 0 0 1 0 85.333334H256a170.666667 170.666667 0 0 1-40.277333-336.554667A298.709333 298.709333 0 0 1 512 85.333333z"/>
+        <path transform="translate(0 1280) scale(1 -1)" d="M481.749333 353.792c16.682667-16.64 43.690667-16.64 60.373334 0l120.917333 120.832 3.541333 4.010667a42.666667 42.666667 0 0 1-63.872 56.32L554.666667 486.954667V896a42.666667 42.666667 0 0 1-85.333334 0v-409.173333l-48.170666 48.128a42.666667 42.666667 0 0 1-60.330667 0l-3.541333-4.010667a42.666667 42.666667 0 0 1 3.541333-56.32z"/>
+      </svg>
+    </button>
+    <button class="title-btn" onclick="showImportMenu()">导入</button>
+    <button class="title-btn" onclick="showCreateGroupDialog()">添加分组</button>
+    <button class="title-btn" onclick="rescanCache()">刷新</button>
+    <button class="title-btn" onclick="openSettings()">设置</button>
+    <button class="title-btn" onclick="hide()" style="font-size: 15px; padding: 5px 10px; color: var(--muted);">x</button>
+  </div>
+  <div id="search-wrap">
+    <input id="search" type="text" placeholder="搜索表情包..." oninput="onSearch()" autofocus spellcheck="false">
+  </div>
+  <div id="tagbar"></div>
+  <div id="colbar"></div>
+  <div id="grid-wrap">
+    <div id="meme-grid"></div>
+    <div id="empty" style="display:none">
+      <div class="icon">_(:3 」∠)_</div>
+      <div class="text">还没有表情包，点击「导入」添加</div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="loading"><div class="spinner"></div></div>
+<div id="drop-overlay">
+  <div class="drop-content">拖放图片到此处导入</div>
+</div>
+<div id="ctx-menu">
+  <button class="ctx-item" data-action="copy-collection">复制到分组</button>
+  <button class="ctx-item" data-action="remove-collection">从分组移除</button>
+  <button class="ctx-item" data-action="rename">重命名</button>
+  <button class="ctx-item" data-action="move">移动</button>
+  <button class="ctx-item danger" data-action="remove-recent" style="display:none">从最近使用中删除</button>
+  <div class="ctx-divider"></div>
+  <button class="ctx-item danger" data-action="delete">删除</button>
+</div>
+
+<div id="collection-ctx-menu">
+  <button class="ctx-item" data-action="rename-collection">重命名</button>
+  <button class="ctx-item" data-action="hide-collection">隐藏</button>
+  <div class="ctx-divider"></div>
+  <button class="ctx-item danger" data-action="delete-collection">删除分组</button>
+</div>
+
+<script>
+let allTags = [], activeTags = new Set(), memes = [], pending = false;
+let collections = [], activeCollection = null;
+let memeRefreshSequence = 0;
+let memePageOffset = 0;
+const memePageSize = 100;
+let memePageLoading = false;
+let memePageHasMore = true;
+let dragSrcId = null;
+let sortingMode = false;
+let sortActivationState = 'inactive';
+let sortActivationToken = 0;
+let ctxCollection = null;
+
+async function api(method, ...args) {
+  try { return await pywebview.api[method](...args); }
+  catch(e) { console.error('API error:', method, e); return null; }
+}
+
+let searchTimer;
+function onSearch() {
+  exitSortMode();
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => refreshMemes(), 300);
+}
+
+async function refreshMemes() {
+  const sequence = ++memeRefreshSequence;
+  const q = document.getElementById('search').value.trim();
+  memePageOffset = 0;
+  memePageHasMore = true;
+  memePageLoading = true;
+  let refreshed = [];
+  try {
+    refreshed = await api('search_memes', q, [...activeTags], activeCollection,
+      memePageOffset, memePageSize) || [];
+  }
+  catch(e) { refreshed = []; }
+  if (sequence !== memeRefreshSequence) return;
+  memePageLoading = false;
+  memePageOffset = refreshed.length;
+  memePageHasMore = refreshed.length === memePageSize;
+  memes = refreshed;
+  renderGrid();
+}
+
+async function loadMoreMemes() {
+  if (memePageLoading || !memePageHasMore) return;
+  const sequence = memeRefreshSequence;
+  const q = document.getElementById('search').value.trim();
+  memePageLoading = true;
+  let page = [];
+  try {
+    page = await api('search_memes', q, [...activeTags], activeCollection,
+      memePageOffset, memePageSize) || [];
+  } catch(e) { page = []; }
+  if (sequence !== memeRefreshSequence) return;
+  memePageLoading = false;
+  memePageOffset += page.length;
+  memePageHasMore = page.length === memePageSize;
+  if (page.length) {
+    memes = memes.concat(page);
+    renderGrid();
+  }
+}
+
+document.getElementById('grid-wrap').addEventListener('scroll', (event) => {
+  const wrap = event.currentTarget;
+  if (wrap.scrollTop + wrap.clientHeight >= wrap.scrollHeight - 160) {
+    loadMoreMemes();
+  }
+});
+
+async function refreshTags() {
+  try { allTags = await api('get_tags') || []; } catch(e) { allTags = []; }
+  renderTags();
+}
+
+function renderTags() {
+  const bar = document.getElementById('tagbar');
+  bar.innerHTML = '';
+  if (allTags.length === 0) return;
+  allTags.slice(0, 40).forEach(tag => {
+    const el = document.createElement('span');
+    el.className = 'tag' + (activeTags.has(tag) ? ' active' : '');
+    el.textContent = tag;
+    el.onclick = () => { toggleTag(tag); };
+    bar.appendChild(el);
+  });
+}
+
+function toggleTag(tag) {
+  if (activeTags.has(tag)) activeTags.delete(tag); else activeTags.add(tag);
+  exitSortMode();
+  renderTags();
+  refreshMemes();
+}
+
+async function refreshCollections() {
+  try { collections = await api('get_collections') || []; } catch(e) { collections = []; }
+  if (activeCollection != null && !collections.some(c => c.id === activeCollection)) {
+    activeCollection = null;
+  }
+  renderCollections();
+}
+
+function reportFrontendFailure(kind, value) {
+  try {
+    const message = value instanceof Error ? (value.stack || value.message) : String(value || 'unknown');
+    pywebview.api.log(kind + ': ' + message, 'error').catch(() => {});
+  } catch (_) {}
+}
+window.addEventListener('error', e => reportFrontendFailure('window.error', e.error || e.message));
+window.addEventListener('unhandledrejection', e => reportFrontendFailure('unhandledrejection', e.reason));
+
+function modeBaseCollectionId() {
+  for (const id of [-1, -4, -5]) {
+    if (collections.some(c => c.id === id)) return id;
+  }
+  return collections.length ? collections[0].id : null;
+}
+
+function currentCollection() {
+  return collections.find(c => c.id === activeCollection) || null;
+}
+
+function userCollections() {
+  return collections.filter(c => c.id > 0 && c.kind === 'user');
+}
+
+function canSortCurrentCollection() {
+  const current = currentCollection();
+  return !!current?.can_sort && !document.getElementById('search').value.trim()
+    && activeTags.size === 0;
+}
+
+function updateSortModeButton() {
+  const button = document.getElementById('sort-mode-btn');
+  if (!button) return;
+  const enabled = canSortCurrentCollection();
+  if (!enabled) {
+    sortingMode = false;
+    sortActivationState = 'inactive';
+  }
+  button.disabled = !enabled || sortActivationState === 'loading';
+  button.classList.toggle('active', sortingMode || sortActivationState === 'loading');
+  button.title = sortActivationState === 'loading' ? '正在加载排序列表' :
+    (sortingMode ? '退出排序' : '排序');
+}
+
+function exitSortMode() {
+  const wasSorting = sortingMode || sortActivationState !== 'inactive';
+  sortActivationToken++;
+  cancelSortDrag();
+  sortingMode = false;
+  sortActivationState = 'inactive';
+  updateSortModeButton();
+  if (wasSorting) {
+    renderGrid();
+    refreshMemes();
+  }
+}
+
+async function refreshSortableMemes() {
+  const items = await api('get_sortable_memes', activeCollection);
+  if (!Array.isArray(items)) return false;
+  memes = items;
+  renderGrid();
+  return true;
+}
+
+async function toggleSortMode() {
+  if (!canSortCurrentCollection()) return;
+  if (sortingMode || sortActivationState === 'loading') {
+    exitSortMode();
+    return;
+  }
+  const collectionId = activeCollection;
+  const activationToken = ++sortActivationToken;
+  sortActivationState = 'loading';
+  updateSortModeButton();
+  hideCtxMenu();
+  const items = await api('get_sortable_memes', activeCollection);
+  if (activationToken !== sortActivationToken || collectionId !== activeCollection) return;
+  if (!Array.isArray(items)) {
+    sortActivationState = 'inactive';
+    updateSortModeButton();
+    if (collectionId === activeCollection) showToast('排序列表加载失败');
+    return;
+  }
+  memes = items;
+  sortingMode = true;
+  sortActivationState = 'active';
+  updateSortModeButton();
+  renderGrid();
+}
+
+async function selectModeBaseCollection() {
+  activeCollection = modeBaseCollectionId();
+  renderCollections();
+  await refreshMemes();
+}
+
+async function selectDefaultCollection() {
+  const recent = collections.find(c => c.id === -3 && c.count > 0);
+  activeCollection = recent ? -3 : modeBaseCollectionId();
+  renderCollections();
+  await refreshMemes();
+}
+
+async function refreshForWindowShow() {
+  await refreshCollections();
+  await selectDefaultCollection();
+}
+
+async function refreshAfterExternalChange() {
+  await refreshTags();
+  await refreshCollections();
+  await selectModeBaseCollection();
+}
+
+async function refreshAfterImport() {
+  await refreshAfterExternalChange();
+}
+
+function renderCollections() {
+  const bar = document.getElementById('colbar');
+  bar.innerHTML = '';
+  if (collections.length === 0) return;
+  collections.forEach(c => {
+    if (c.count === 0 && !c.always_show) return;
+    const el = document.createElement('span');
+    const isActive = activeCollection === c.id;
+    el.className = 'col-tag' + (isActive ? ' active' : '');
+    let label = c.name;
+    if (c.count > 0) label += ' (' + c.count + ')';
+    el.textContent = label;
+    el.onclick = () => { toggleCollection(c.id); };
+    el.dataset.collectionId = c.id;
+    el.oncontextmenu = (e) => {
+      e.preventDefault();
+      showCollectionCtxMenu(e, c);
+    };
+    bar.appendChild(el);
+  });
+  updateSortModeButton();
+}
+
+let collectionBarDrag = null;
+let collectionBarClickSuppressed = false;
+const collectionBar = document.getElementById('colbar');
+collectionBar.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0) return;
+  collectionBarDrag = {
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    scrollLeft: collectionBar.scrollLeft,
+    moved: false,
+  };
+});
+collectionBar.addEventListener('pointermove', (event) => {
+  if (!collectionBarDrag || event.pointerId !== collectionBarDrag.pointerId) return;
+  const dx = event.clientX - collectionBarDrag.startX;
+  if (!collectionBarDrag.moved && Math.abs(dx) < 6) return;
+  collectionBarDrag.moved = true;
+  collectionBarClickSuppressed = true;
+  if (!collectionBar.hasPointerCapture(event.pointerId)) {
+    collectionBar.setPointerCapture(event.pointerId);
+  }
+  collectionBar.classList.add('is-dragging');
+  collectionBar.scrollLeft = collectionBarDrag.scrollLeft - dx;
+});
+function finishCollectionBarDrag(event) {
+  if (!collectionBarDrag || event.pointerId !== collectionBarDrag.pointerId) return;
+  if (collectionBar.hasPointerCapture(event.pointerId)) {
+    collectionBar.releasePointerCapture(event.pointerId);
+  }
+  collectionBar.classList.remove('is-dragging');
+  collectionBarDrag = null;
+  if (collectionBarClickSuppressed) {
+    setTimeout(() => { collectionBarClickSuppressed = false; }, 0);
+  }
+}
+collectionBar.addEventListener('pointerup', finishCollectionBarDrag);
+collectionBar.addEventListener('pointercancel', finishCollectionBarDrag);
+collectionBar.addEventListener('click', (event) => {
+  if (!collectionBarClickSuppressed) return;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
+collectionBar.addEventListener('wheel', (event) => {
+  if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+  collectionBar.scrollLeft += event.deltaY;
+  event.preventDefault();
+}, { passive: false });
+
+function toggleCollection(cid) {
+  exitSortMode();
+  clearDragState();
+  activeCollection = cid;
+  renderCollections();
+  refreshMemes();
+}
+
+/* Context Menu State */
+let ctxMeme = null;
+
+function renderGrid() {
+  const grid = document.getElementById('meme-grid');
+  const empty = document.getElementById('empty');
+  grid.innerHTML = '';
+
+  if (!memes || memes.length === 0) {
+    grid.style.display = 'none'; empty.style.display = 'flex'; return;
+  }
+  grid.style.display = 'grid'; empty.style.display = 'none';
+
+  memes.forEach(m => {
+    const card = document.createElement('div');
+    card.className = 'meme-card' + (sortingMode ? ' sort-enabled' : '');
+    card.title = m.name;
+    card.style.background = 'var(--surface)';
+    card.dataset.memeId = m.id;
+    card.draggable = false;
+    const img = document.createElement('img');
+    img.draggable = false;
+    img.alt = m.name;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    if (m.is_animated && m.auto_play_gif) {
+      img.src = '/api/original/' + m.id + '/' + encodeURIComponent(m.filename);
+    } else {
+      img.src = '/api/thumb/' + m.id + '/' + encodeURIComponent(m.filename);
+    }
+    card.appendChild(img);
+    const dn = m.name.length > 16 ? m.name.slice(0, 13) + '..' : m.name;
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = dn;
+    card.appendChild(name);
+
+    if (m.from_stego) {
+      const badge = document.createElement('span');
+      badge.className = 'gif-badge stego-badge';
+      badge.textContent = '隐写导入';
+      card.appendChild(badge);
+    } else if (m.is_animated) {
+      const badge = document.createElement('span');
+      badge.className = 'gif-badge';
+      badge.textContent = m.is_gif ? 'GIF' : 'WebP';
+      card.appendChild(badge);
+    }
+
+    card.onclick = () => {
+      if (!sortingMode && sortActivationState === 'inactive') copyMeme(m.id, m.name);
+    };
+    card.oncontextmenu = (e) => {
+      e.preventDefault();
+      if (!sortingMode && sortActivationState === 'inactive') showCtxMenu(e, m);
+    };
+    grid.appendChild(card);
+  });
+
+}
+
+/* Card sorting, collection drop, and external drag routing */
+let cardDragSession = null;
+let suppressClick = false;
+let sortAutoScrollFrame = null;
+let sortAutoScrollSpeed = 0;
+const dragState = { intent: 'idle', counter: 0 };
+
+function memeCardsInGrid() {
+  return Array.from(document.querySelectorAll('#meme-grid .meme-card:not(.sort-placeholder)'));
+}
+
+function getDropIndex(x, y, cards) {
+  for (let i = 0; i < cards.length; i++) {
+    const r = cards[i].getBoundingClientRect();
+    if (y >= r.top && y <= r.bottom) {
+      if (x < r.left + r.width / 2) return i;
+    } else if (y < r.top) {
+      return i;
+    }
+  }
+  return cards.length;
+}
+
+function stopSortAutoScroll() {
+  sortAutoScrollSpeed = 0;
+  if (sortAutoScrollFrame !== null) {
+    cancelAnimationFrame(sortAutoScrollFrame);
+    sortAutoScrollFrame = null;
+  }
+}
+
+function releaseCardPointer(session) {
+  if (!session?.card || session.pointerId == null) return;
+  try {
+    if (session.card.hasPointerCapture(session.pointerId)) {
+      session.card.releasePointerCapture(session.pointerId);
+    }
+  } catch (_) {}
+}
+
+function beginRouteDragPreview(session, e) {
+  if (session.kind !== 'route' || session.routeGhost) return;
+  const ghost = session.card.cloneNode(true);
+  ghost.classList.add('route-drag-ghost');
+  document.body.appendChild(ghost);
+  session.card.classList.add('route-source-active');
+  session.routeGhost = ghost;
+  moveRouteDragPreview(session, e);
+}
+
+function moveRouteDragPreview(session, e) {
+  if (!session?.routeGhost) return;
+  session.routeGhost.style.left = (e.clientX + 14) + 'px';
+  session.routeGhost.style.top = (e.clientY + 14) + 'px';
+}
+
+function clearRouteDragPreview(session) {
+  if (!session) return;
+  session.routeGhost?.remove();
+  session.card?.classList.remove('route-source-active');
+  session.routeGhost = null;
+}
+
+function cancelSortDrag(session = cardDragSession) {
+  if (!session || session.kind !== 'sort') return;
+  if (cardDragSession === session) cardDragSession = null;
+  stopSortAutoScroll();
+  session.ghost?.remove();
+  if (session.placeholder?.isConnected) session.placeholder.replaceWith(session.card);
+  releaseCardPointer(session);
+  dragState.intent = 'idle';
+}
+
+function cancelCardDragSession(cancelSorting = true) {
+  const session = cardDragSession;
+  if (!session) return false;
+  if (session.kind === 'sort' && cancelSorting) {
+    cancelSortDrag(session);
+  } else {
+    cardDragSession = null;
+    clearRouteDragPreview(session);
+    releaseCardPointer(session);
+    clearCollectionDropTarget();
+    if (dragState.intent !== 'native-external-send') dragState.intent = 'idle';
+  }
+  return true;
+}
+
+function clearDragState(cancelSorting = false) {
+  const keepNativeSend = dragState.intent === 'native-external-send';
+  dragState.counter = 0;
+  document.getElementById('drop-overlay')?.classList.remove('drag-over');
+  clearCollectionDropTarget();
+  cancelCardDragSession(cancelSorting);
+  if (!keepNativeSend) dragState.intent = 'idle';
+}
+
+function clearCollectionDropTarget() {
+  document.querySelectorAll('.collection-drop-target').forEach(el => {
+    el.classList.remove('collection-drop-target');
+  });
+}
+
+function collectionDropTargetAt(x, y) {
+  const element = document.elementFromPoint(x, y)?.closest('.col-tag');
+  if (!element) return null;
+  const id = Number(element.dataset.collectionId);
+  return userCollections().find(c => c.id === id && c.id !== activeCollection) || null;
+}
+
+async function beginCardExternalSend(session) {
+  if (!session || session.kind !== 'route') return;
+  if (sortActivationState !== 'inactive' || sortingMode) return;
+  if (cardDragSession !== session || session.externalStarted) return;
+  session.externalStarted = true;
+  cardDragSession = null;
+  suppressClick = true;
+  clearRouteDragPreview(session);
+  clearCollectionDropTarget();
+  releaseCardPointer(session);
+  dragState.intent = 'native-external-send';
+  await api('begin_external_drag', Number(session.card.dataset.memeId));
+  if (dragState.intent === 'native-external-send') dragState.intent = 'idle';
+}
+
+function animateGridFlip(firstPositions) {
+  memeCardsInGrid().forEach(card => {
+    const first = firstPositions.get(card);
+    if (!first) return;
+    const last = card.getBoundingClientRect();
+    const dx = first.left - last.left;
+    const dy = first.top - last.top;
+    if (!dx && !dy) return;
+    card.animate(
+      [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'translate(0,0)' }],
+      { duration: 170, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  });
+}
+
+function updateSortPlaceholder(x, y, session = cardDragSession) {
+  if (!session?.active || session.kind !== 'sort') return;
+  session.lastX = x;
+  session.lastY = y;
+  const grid = document.getElementById('meme-grid');
+  const cards = memeCardsInGrid();
+  const target = getDropIndex(x, y, cards);
+  const before = new Map(cards.map(card => [card, card.getBoundingClientRect()]));
+  const oldIndex = Array.from(grid.children).indexOf(session.placeholder);
+  if (target < cards.length) grid.insertBefore(session.placeholder, cards[target]);
+  else grid.appendChild(session.placeholder);
+  const newIndex = Array.from(grid.children).indexOf(session.placeholder);
+  if (newIndex !== oldIndex) animateGridFlip(before);
+}
+
+function runSortAutoScroll() {
+  sortAutoScrollFrame = null;
+  const session = cardDragSession;
+  if (!session?.active || session.kind !== 'sort' || !sortAutoScrollSpeed) return;
+  const wrap = document.getElementById('grid-wrap');
+  const previous = wrap.scrollTop;
+  wrap.scrollTop += sortAutoScrollSpeed;
+  if (wrap.scrollTop === previous) {
+    stopSortAutoScroll();
+    return;
+  }
+  updateSortPlaceholder(session.lastX, session.lastY, session);
+  sortAutoScrollFrame = requestAnimationFrame(runSortAutoScroll);
+}
+
+function updateSortAutoScroll(clientY) {
+  const wrap = document.getElementById('grid-wrap');
+  const rect = wrap.getBoundingClientRect();
+  const edge = Math.min(72, rect.height * .2);
+  if (clientY < rect.top + edge) {
+    sortAutoScrollSpeed = -Math.max(2, Math.round((rect.top + edge - clientY) / 5));
+  } else if (clientY > rect.bottom - edge) {
+    sortAutoScrollSpeed = Math.max(2, Math.round((clientY - (rect.bottom - edge)) / 5));
+  } else {
+    sortAutoScrollSpeed = 0;
+  }
+  if (sortAutoScrollSpeed && sortAutoScrollFrame === null) {
+    sortAutoScrollFrame = requestAnimationFrame(runSortAutoScroll);
+  } else if (!sortAutoScrollSpeed) {
+    stopSortAutoScroll();
+  }
+}
+
+function beginSortDrag(session, e) {
+  if (session.kind !== 'sort' || sortActivationState !== 'active' || !sortingMode) return;
+  const placeholder = document.createElement('div');
+  placeholder.className = 'meme-card sort-placeholder';
+  const ghost = session.card.cloneNode(true);
+  ghost.classList.add('sort-drag-ghost');
+  ghost.style.left = session.rect.left + 'px';
+  ghost.style.top = session.rect.top + 'px';
+  ghost.style.width = session.rect.width + 'px';
+  ghost.style.height = session.rect.height + 'px';
+  session.card.replaceWith(placeholder);
+  document.body.appendChild(ghost);
+  Object.assign(session, { active: true, placeholder, ghost, lastX: e.clientX, lastY: e.clientY });
+  dragState.intent = 'sort-reorder';
+  suppressClick = true;
+}
+
+function moveSortGhost(session, e) {
+  session.ghost.style.left = (e.clientX - session.offX) + 'px';
+  session.ghost.style.top = (e.clientY - session.offY) + 'px';
+}
+
+async function finishSortDrag(session) {
+  if (!session || session.kind !== 'sort') return;
+  if (cardDragSession === session) cardDragSession = null;
+  releaseCardPointer(session);
+  stopSortAutoScroll();
+  session.ghost?.remove();
+  if (!session.active) {
+    dragState.intent = 'idle';
+    return;
+  }
+  session.placeholder.replaceWith(session.card);
+  dragState.intent = 'idle';
+  const ordered = memeCardsInGrid().map(card =>
+    memes.find(item => item.id === Number(card.dataset.memeId))).filter(Boolean);
+  if (ordered.length !== memes.length) {
+    await refreshSortableMemes();
+    return;
+  }
+  const ids = ordered.map(item => item.id);
+  if (ids.every((id, index) => id === memes[index]?.id)) return;
+  let result;
+  if (activeCollection === -1) {
+    result = await api('reorder_memes', ids);
+  } else if (activeCollection === -4 || activeCollection === -5) {
+    result = await api('reorder_system_memes', activeCollection, ids);
+  } else {
+    result = await api('reorder_collection_members', activeCollection, ids);
+  }
+  const ok = activeCollection === -1 ? result === true : result?.ok === true;
+  if (ok) memes = ordered;
+  else await refreshSortableMemes(); // sort save rollback
+}
+
+function pointerOutsideWindow(e) {
+  return e.clientX < 0 || e.clientY < 0 ||
+    e.clientX >= window.innerWidth || e.clientY >= window.innerHeight;
+}
+
+function initDragReorder() {
+  const grid = document.getElementById('meme-grid');
+  document.addEventListener('pointerdown', () => { suppressClick = false; }, true);
+  grid.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || sortActivationState === 'loading') return;
+    const card = e.target.closest('.meme-card');
+    if (!card || card.classList.contains('sort-placeholder')) return;
+    if (sortingMode && (!canSortCurrentCollection() || sortActivationState !== 'active')) return;
+    const rect = card.getBoundingClientRect();
+    const session = {
+      kind: sortingMode ? 'sort' : 'route',
+      card,
+      pointerId: e.pointerId,
+      active: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      offX: e.clientX - rect.left,
+      offY: e.clientY - rect.top,
+      rect
+    };
+    cardDragSession = session;
+    dragState.intent = session.kind === 'sort' ? 'sort-pending' : 'internal-card';
+    try { card.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  document.addEventListener('pointermove', (e) => {
+    const session = cardDragSession;
+    if (!session || session.pointerId !== e.pointerId) return;
+    const distance = Math.hypot(e.clientX - session.startX, e.clientY - session.startY);
+    if (session.kind === 'sort') {
+      if (pointerOutsideWindow(e)) {
+        cancelSortDrag(session);
+        return;
+      }
+      if (!session.active && distance > 8) beginSortDrag(session, e);
+      if (!session.active) return;
+      e.preventDefault();
+      moveSortGhost(session, e);
+      updateSortPlaceholder(e.clientX, e.clientY, session);
+      updateSortAutoScroll(e.clientY);
+      return;
+    }
+    if (!session.active && distance > 8) {
+      session.active = true;
+      suppressClick = true;
+      beginRouteDragPreview(session, e);
+    }
+    if (!session.active) return;
+    e.preventDefault();
+    if (pointerOutsideWindow(e)) {
+      beginCardExternalSend(session);
+      return;
+    }
+    moveRouteDragPreview(session, e);
+    clearCollectionDropTarget();
+    const target = collectionDropTargetAt(e.clientX, e.clientY);
+    if (target) {
+      document.querySelector('.col-tag[data-collection-id="' + target.id + '"]')
+        ?.classList.add('collection-drop-target');
+    }
+  });
+  document.addEventListener('pointerup', async (e) => {
+    const session = cardDragSession;
+    if (!session || session.pointerId !== e.pointerId) return;
+    if (session.kind === 'sort') {
+      await finishSortDrag(session);
+      return;
+    }
+    cardDragSession = null;
+    clearRouteDragPreview(session);
+    releaseCardPointer(session);
+    const target = session.active ? collectionDropTargetAt(e.clientX, e.clientY) : null;
+    clearCollectionDropTarget();
+    dragState.intent = 'idle';
+    if (target && sortActivationState === 'inactive' && !sortingMode) {
+      await copyMemeToCollection(Number(session.card.dataset.memeId), target.id);
+    }
+  });
+  document.addEventListener('pointercancel', (e) => { if (!cardDragSession || cardDragSession.pointerId === e.pointerId) clearDragState(true); });
+  document.addEventListener('dragstart', (e) => {
+    if (e.target.closest?.('.meme-card')) {
+      e.preventDefault();
+      return;
+    }
+    if (dragState.intent === 'idle') dragState.intent = 'page-content';
+  });
+  document.addEventListener('dragend', () => clearDragState(true));
+  window.addEventListener('blur', () => clearDragState(true));
+}
+
+async function copyMeme(id, filename) {
+  if (suppressClick) return;
+  const ok = await api('copy_meme', id);
+  if (ok) {
+    showToast(filename + ' 已复制');
+    setTimeout(hide, 300);
+    if (activeCollection === -3) refreshMemes();
+    refreshCollections();
+  }
+  else { showToast('复制失败'); }
+}
+
+function showImportMenu() {
+  document.getElementById('import-overlay').style.display = 'flex';
+}
+
+function closeImportMenu() {
+  document.getElementById('import-overlay').style.display = 'none';
+}
+
+async function importLocal() {
+  closeImportMenu();
+  if (pending) return;
+  pending = true;
+  const result = await api('import_memes');
+  pending = false;
+  if (result) { showToast('导入完成'); await refreshAfterImport(); }
+}
+
+async function importFolder() {
+  closeImportMenu();
+  if (pending) return;
+  pending = true;
+  const result = await api('import_folder');
+  pending = false;
+  if (!result || result.cancelled) return;
+  if (!result.ok) { showToast('导入失败'); return; }
+  showToast('文件夹导入完成：新增 ' + result.imported + '，重复 ' +
+    result.duplicates + '，失败 ' + result.failed + '，跳过 ' + result.skipped);
+  if (result.imported > 0) await refreshAfterImport();
+}
+
+async function importClipboard() {
+  closeImportMenu();
+  if (pending) return;
+  pending = true;
+  const result = await api('import_from_clipboard');
+  pending = false;
+  if (!result) { showToast('导入失败'); return; }
+  if (!result.ok) { showToast(result.error || '导入失败'); return; }
+  const newName = await showPrompt('重命名', result.name || '');
+  if (newName && newName !== result.name) {
+    await api('rename_meme', result.id, newName);
+  }
+  showToast('导入完成');
+  await refreshAfterImport();
+}
+
+function importQQ() {
+  closeImportMenu();
+  openSettings();  // opens settings.html which has the QQ import button
+}
+
+async function rescanCache() {
+  await api('rescan_cache');
+  showToast('缓存扫描完成');
+  refreshMemes();
+  refreshTags();
+  refreshCollections();
+}
+
+function moveCollections() {
+  return collections.filter(c => c.id > 0 && c.can_move_members === true);
+}
+
+function showCreateGroupDialog() {
+  const overlay = document.createElement('div');
+  overlay.className = 'feature-modal';
+  overlay.innerHTML = '<div class="group-dialog">'
+    + '<div class="group-dialog-head"><div class="group-dialog-title">添加分组</div>'
+    + '<div class="group-dialog-copy">创建顶层分组，并选择要加入的已导入表情</div></div>'
+    + '<div class="group-dialog-body">'
+    + '<div class="group-field"><label>分组名称</label><input id="group-name" maxlength="80" autocomplete="off"></div>'
+    + '<div class="group-picker-tools"><input id="group-search" placeholder="搜索表情..." autocomplete="off">'
+    + '<button id="group-select-all" class="btn btn-ghost btn-sm">全选</button>'
+    + '<button id="group-clear-all" class="btn btn-ghost btn-sm">清空</button></div>'
+    + '<div id="group-selected-count" class="group-picker-count">已选 0 个</div>'
+    + '<div id="group-meme-list" class="group-meme-list"></div>'
+    + '</div><div class="group-dialog-footer">'
+    + '<button id="group-cancel" class="btn btn-secondary">取消</button>'
+    + '<button id="group-create" class="btn btn-primary" disabled>创建</button>'
+    + '</div></div>';
+  document.body.appendChild(overlay);
+
+  const nameInput = overlay.querySelector('#group-name');
+  const searchInput = overlay.querySelector('#group-search');
+  const list = overlay.querySelector('#group-meme-list');
+  const count = overlay.querySelector('#group-selected-count');
+  const createButton = overlay.querySelector('#group-create');
+  const selected = new Map();
+  const pageSize = 60;
+  let offset = 0, total = 0, loading = false, query = '', searchTimer = null;
+
+  function updateState() {
+    count.textContent = '已选 ' + selected.size + ' 个';
+    createButton.disabled = !nameInput.value.trim() || selected.size === 0;
+    list.querySelectorAll('.group-meme-option').forEach(card => {
+      card.classList.toggle('selected', selected.has(Number(card.dataset.memeId)));
+    });
+  }
+
+  function appendItems(items) {
+    items.forEach(item => {
+      if (list.querySelector('[data-meme-id="' + item.id + '"]')) return;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'group-meme-option';
+      card.dataset.memeId = item.id;
+      const img = document.createElement('img');
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.src = '/api/thumb/' + item.id + '/' + encodeURIComponent(item.filename);
+      img.alt = item.name;
+      const label = document.createElement('span');
+      label.textContent = item.name;
+      const check = document.createElement('b');
+      check.className = 'group-meme-check';
+      check.textContent = '✓';
+      card.append(img, label, check);
+      card.onclick = () => {
+        if (selected.has(item.id)) selected.delete(item.id);
+        else selected.set(item.id, item);
+        updateState();
+      };
+      list.appendChild(card);
+    });
+    updateState();
+  }
+
+  async function loadPage(reset = false) {
+    if (loading) return;
+    if (reset) { offset = 0; total = 0; list.innerHTML = ''; }
+    if (!reset && offset >= total) return;
+    loading = true;
+    try {
+      const result = await api('list_memes_for_grouping', query, offset, pageSize);
+      total = result?.total || 0;
+      appendItems(result?.items || []);
+      offset += (result?.items || []).length;
+      if (!result?.items?.length && !list.children.length) {
+        list.innerHTML = '<div class="group-picker-empty">没有匹配的表情</div>';
+      }
+    } catch (_) {
+      if (!list.children.length) list.innerHTML = '<div class="group-picker-empty">加载失败</div>';
+    } finally { loading = false; }
+  }
+
+  async function selectAllMatching() {
+    const button = overlay.querySelector('#group-select-all');
+    button.disabled = true;
+    try {
+      let cursor = 0;
+      while (cursor < total || cursor === 0) {
+        const result = await api('list_memes_for_grouping', query, cursor, pageSize);
+        const items = result?.items || [];
+        total = result?.total || total;
+        items.forEach(item => selected.set(item.id, item));
+        cursor += items.length;
+        if (!items.length) break;
+      }
+      updateState();
+    } finally { button.disabled = false; }
+  }
+
+  const close = () => overlay.remove();
+  overlay.onclick = e => { if (e.target === overlay) close(); };
+  overlay.querySelector('#group-cancel').onclick = close;
+  nameInput.oninput = updateState;
+  searchInput.oninput = () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { query = searchInput.value.trim(); loadPage(true); }, 180);
+  };
+  overlay.querySelector('#group-select-all').onclick = selectAllMatching;
+  overlay.querySelector('#group-clear-all').onclick = () => { selected.clear(); updateState(); };
+  list.onscroll = () => {
+    if (list.scrollTop + list.clientHeight >= list.scrollHeight - 80) loadPage();
+  };
+  createButton.onclick = async () => {
+    updateState();
+    if (createButton.disabled) return;
+    createButton.disabled = true;
+    const result = await api('create_collection_with_memes', nameInput.value.trim(), [...selected.keys()]);
+    if (result?.ok) {
+      close(); showToast('分组创建成功');
+      await refreshCollections(); refreshMemes();
+    } else {
+      createButton.disabled = false;
+      showToast(result?.error === 'collection_exists' ? '分组已存在' : '分组创建失败');
+    }
+  };
+  overlay.onkeydown = e => { if (e.key === 'Escape') close(); };
+  nameInput.focus();
+  loadPage(true);
+}
+
+async function copyMemeToCollection(memeId, collectionId) {
+  const result = await api('copy_meme_to_collection', memeId, collectionId);
+  if (!result?.ok) { showToast('复制失败'); return false; }
+  showToast('已复制到分组');
+  await refreshCollections();
+  return true;
+}
+
+async function showCopyDialog(meme) {
+  const memberships = await api('get_meme_collections', meme.id) || [];
+  const existing = new Set(memberships.map(item => item.id));
+  const targets = userCollections().filter(item => !existing.has(item.id));
+  if (!targets.length) { showToast('没有可复制到的其他分组'); return; }
+  const overlay = document.createElement('div');
+  overlay.className = 'feature-modal';
+  overlay.innerHTML = '<div class="group-dialog compact">'
+    + '<div class="group-dialog-head"><div class="group-dialog-title">复制到分组</div>'
+    + '<div class="group-dialog-copy">选择一个用户分组，原分组成员关系会保留</div></div>'
+    + '<div class="group-dialog-body"><div class="group-field"><label>目标分组</label>'
+    + '<select id="copy-target"></select></div></div><div class="group-dialog-footer">'
+    + '<button id="copy-cancel" class="btn btn-secondary">取消</button>'
+    + '<button id="copy-confirm" class="btn btn-primary">复制</button></div></div>';
+  document.body.appendChild(overlay);
+  const select = overlay.querySelector('#copy-target');
+  targets.forEach(target => {
+    const option = document.createElement('option');
+    option.value = target.id; option.textContent = target.name;
+    select.appendChild(option);
+  });
+  const close = () => overlay.remove();
+  overlay.onclick = e => { if (e.target === overlay) close(); };
+  overlay.querySelector('#copy-cancel').onclick = close;
+  overlay.querySelector('#copy-confirm').onclick = async () => {
+    if (await copyMemeToCollection(meme.id, Number(select.value))) close();
+  };
+  overlay.onkeydown = e => { if (e.key === 'Escape') close(); };
+  select.focus();
+}
+
+async function showMoveDialog(meme) {
+  const sourceId = activeCollection;
+  if (!currentCollection()?.can_move_members || sourceId <= 0) {
+    showToast('只能从当前用户分组移动表情');
+    return;
+  }
+  const targets = moveCollections().filter(target => target.id !== sourceId);
+  if (!targets.length) { showToast('没有可移动到的其他分组'); return; }
+
+  const overlay = document.createElement('div');
+  overlay.className = 'feature-modal';
+  overlay.innerHTML = '<div class="group-dialog compact">'
+    + '<div class="group-dialog-head"><div class="group-dialog-title">移动表情</div>'
+    + '<div class="group-dialog-copy">从当前分组移除，并加入目标用户分组</div></div>'
+    + '<div class="group-dialog-body">'
+    + '<div class="group-field"><label>目标分组</label><select id="move-target"></select></div>'
+    + '</div><div class="group-dialog-footer">'
+    + '<button id="move-cancel" class="btn btn-secondary">取消</button>'
+    + '<button id="move-confirm" class="btn btn-primary">移动</button>'
+    + '</div></div>';
+  document.body.appendChild(overlay);
+  const targetSelect = overlay.querySelector('#move-target');
+  targets.forEach(target => {
+    const option = document.createElement('option');
+    option.value = target.id;
+    option.textContent = target.name;
+    targetSelect.appendChild(option);
+  });
+  const close = () => overlay.remove();
+  overlay.onclick = e => { if (e.target === overlay) close(); };
+  overlay.querySelector('#move-cancel').onclick = close;
+  overlay.querySelector('#move-confirm').onclick = async () => {
+    const result = await api('move_meme_to_collection', meme.id,
+      sourceId, Number(targetSelect.value));
+    if (!result?.ok) { showToast('移动失败'); return; }
+    close(); showToast('移动成功');
+    await refreshCollections(); refreshMemes();
+  };
+  overlay.onkeydown = e => { if (e.key === 'Escape') close(); };
+  targetSelect.focus();
+}
+
+/* Context Menu */
+function positionContextMenu(menu, e) {
+  menu.classList.add('show');
+  const rect = menu.getBoundingClientRect();
+  let left = e.clientX;
+  let top = e.clientY;
+  if (left + rect.width > window.innerWidth) left = window.innerWidth - rect.width - 4;
+  if (top + rect.height > window.innerHeight) top = window.innerHeight - rect.height - 4;
+  menu.style.left = Math.max(4, left) + 'px';
+  menu.style.top = Math.max(4, top) + 'px';
+}
+
+function showCollectionCtxMenu(e, collection) {
+  hideCtxMenu();
+  ctxCollection = collection;
+  const menu = document.getElementById('collection-ctx-menu');
+  menu.querySelector('[data-action="rename-collection"]').style.display =
+    collection.can_rename ? 'flex' : 'none';
+  menu.querySelector('[data-action="delete-collection"]').style.display =
+    collection.can_delete ? 'flex' : 'none';
+  menu.querySelector('.ctx-divider').style.display = collection.can_delete ? '' : 'none';
+  positionContextMenu(menu, e);
+}
+
+function showCtxMenu(e, meme) {
+  document.getElementById('collection-ctx-menu').classList.remove('show');
+  ctxCollection = null;
+  ctxMeme = meme;
+  const menu = document.getElementById('ctx-menu');
+  // 恢复所有项目可见
+  menu.querySelectorAll('.ctx-item, .ctx-divider').forEach(el => {
+    el.style.display = '';
+  });
+  const rrBtn = menu.querySelector('[data-action="remove-recent"]');
+  if (rrBtn) {
+    rrBtn.style.display = activeCollection === -3 ? 'flex' : 'none';
+  }
+  const current = currentCollection();
+  menu.querySelector('[data-action="copy-collection"]').style.display =
+    userCollections().length ? 'flex' : 'none';
+  menu.querySelector('[data-action="move"]').style.display =
+    current?.can_move_members && userCollections().some(c => c.id !== current.id)
+      ? 'flex' : 'none';
+  menu.querySelector('[data-action="remove-collection"]').style.display =
+    current?.can_remove_members ? 'flex' : 'none';
+  positionContextMenu(menu, e);
+}
+
+function hideCtxMenu() {
+  document.getElementById('ctx-menu').classList.remove('show');
+  document.getElementById('collection-ctx-menu').classList.remove('show');
+  ctxMeme = null;
+  ctxCollection = null;
+}
+
+document.addEventListener('click', (e) => {
+  if (e.button === 0 && !e.target.closest('#ctx-menu') &&
+      !e.target.closest('#collection-ctx-menu')) hideCtxMenu();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const hadCardDrag = !!cardDragSession;
+    clearDragState(true);
+    if (hadCardDrag) return;
+    if (sortingMode) {
+      exitSortMode();
+      return;
+    }
+    if (e.target.closest?.('.feature-modal') || document.querySelector('.feature-modal')) return;
+    if (document.getElementById('ctx-menu')?.classList.contains('show') ||
+        document.getElementById('collection-ctx-menu')?.classList.contains('show')) {
+      hideCtxMenu();
+    } else {
+      hide();
+    }
+  }
+});
+
+document.getElementById('collection-ctx-menu').addEventListener('click', async (e) => {
+  const item = e.target.closest('.ctx-item');
+  const collection = ctxCollection;
+  if (!item || !collection) return;
+  const action = item.dataset.action;
+  hideCtxMenu();
+  if (action === 'rename-collection') {
+    const name = await showPrompt('重命名分组', collection.name);
+    if (!name || name === collection.name) return;
+    const result = await api('rename_collection', collection.id, name);
+    showToast(result?.ok ? '分组已重命名' : '重命名失败');
+  } else if (action === 'hide-collection') {
+    const result = await api('set_collection_hidden', collection.id, true);
+    showToast(result?.ok ? '分组已隐藏' : '隐藏失败');
+  } else if (action === 'delete-collection') {
+    const confirmed = await showConfirm(
+      '删除分组', '只删除分组，不会删除其中的表情包。确定继续吗？');
+    if (!confirmed) return;
+    const result = await api('delete_collection', collection.id);
+    showToast(result?.ok ? '分组已删除' : '删除失败');
+  }
+  await refreshCollections();
+  if (activeCollection == null) activeCollection = modeBaseCollectionId();
+  renderCollections();
+  await refreshMemes();
+});
+
+document.getElementById('ctx-menu').addEventListener('click', async (e) => {
+  const item = e.target.closest('.ctx-item');
+  if (!item || item.classList.contains('disabled')) return;
+  const action = item.dataset.action;
+  const m = ctxMeme;
+  if (!m) return;
+  hideCtxMenu();
+
+  switch (action) {
+    case 'copy-collection': {
+      await showCopyDialog(m);
+      break;
+    }
+    case 'rename': {
+      const newName = await showPrompt('重命名', m.name);
+      if (!newName || newName === m.name) return;
+      const ok = await api('rename_meme', m.id, newName);
+      if (ok) { showToast('重命名成功'); refreshMemes(); }
+      else { showToast('重命名失败'); }
+      break;
+    }
+    case 'move': {
+      await showMoveDialog(m);
+      break;
+    }
+    case 'remove-collection': {
+      const sourceId = activeCollection;
+      const result = await api('remove_from_collection', m.id, sourceId);
+      if (result?.ok) {
+        showToast('已从分组移除');
+        await refreshCollections();
+        await refreshMemes();
+      } else {
+        showToast('移除失败');
+      }
+      break;
+    }
+    case 'delete': {
+      const confirmed = await showConfirm('删除确认', '确定删除「' + m.name + '」？');
+      if (!confirmed) return;
+      const ok = await api('delete_meme', m.id);
+      if (ok) { showToast('已删除'); refreshMemes(); refreshTags(); refreshCollections(); }
+      else { showToast('删除失败'); }
+      break;
+    }
+    case 'remove-recent': {
+      const ok = await api('remove_from_recent', m.id);
+      if (ok) {
+        showToast('已从最近使用中删除');
+        await refreshCollections();
+        const rc = collections.find(x => x.id === -3);
+        if (!rc || rc.count === 0) { activeCollection = null; }
+        refreshMemes();
+      } else { showToast('操作失败'); }
+      break;
+    }
+  }
+});
+
+/* Custom Modal */
+function showPrompt(title, defaultValue) {
+  return new Promise(resolve => {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:200;animation:fadeIn .15s';
+    overlay.onclick = (e) => { if (e.target === overlay) { overlay.remove(); resolve(null); } };
+    const box = document.createElement('div');
+    box.style.cssText = 'background:var(--surface);border-radius:var(--radius-lg);padding:24px 28px;width:360px;border:1px solid var(--border);box-shadow:var(--shadow-lg)';
+    box.innerHTML = '<div style="margin-bottom:16px"><h2 style="font-size:15px;font-weight:600;color:var(--fg);margin-bottom:4px">' + title + '</h2></div>'
+      + '<input id="modal-input" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--card);color:var(--fg);font-size:13px;outline:none;font-family:inherit;box-sizing:border-box" value="' + defaultValue.replace(/"/g, '&quot;') + '">'
+      + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">'
+      + '<button id="modal-cancel" class="btn btn-secondary">取消</button>'
+      + '<button id="modal-confirm" class="btn btn-primary">确定</button>'
+      + '</div>';
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+    const input = document.getElementById('modal-input');
+    input.focus();
+    input.select();
+    const cleanup = () => { overlay.remove(); };
+    document.getElementById('modal-confirm').onclick = () => { const v = input.value; cleanup(); resolve(v); };
+    document.getElementById('modal-cancel').onclick = () => { cleanup(); resolve(null); };
+    input.onkeydown = (e) => {
+      if (e.key === 'Enter') { const v = input.value; cleanup(); resolve(v); }
+      if (e.key === 'Escape') { cleanup(); resolve(null); }
+    };
+  });
+}
+
+function showUpdateDialogFromMain(current, latest, url) {
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:300;animation:fadeIn .15s';
+  overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+  const box = document.createElement('div');
+  box.style.cssText = 'background:var(--surface);border-radius:var(--radius-lg);padding:24px 28px;width:380px;border:1px solid var(--border);box-shadow:var(--shadow-lg)';
+  box.innerHTML = '<div style="margin-bottom:16px"><h2 style="font-size:15px;font-weight:600;color:var(--fg);margin-bottom:8px">发现新版本</h2>'
+    + '<p style="font-size:13px;color:var(--fg-secondary);line-height:1.6">当前版本: ' + current + '<br>最新版本: ' + latest + '</p></div>'
+    + '<div style="display:flex;flex-direction:column;gap:8px">'
+    + '<button id="upd-update" class="btn btn-primary" style="width:100%">更新</button>'
+    + '<div style="display:flex;gap:8px">'
+    + '<button id="upd-later" class="btn btn-secondary btn-flex">稍后提示</button>'
+    + '</div></div>';
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+  document.getElementById('upd-update').focus();
+
+  document.getElementById('upd-update').onclick = async () => {
+    const btn = document.getElementById('upd-update');
+    btn.disabled = true;
+    btn.textContent = '准备下载...';
+    const ok = await api('start_download', url);
+    if (!ok) { btn.disabled = false; btn.textContent = '更新'; return; }
+
+    const container = btn.parentNode;
+    container.innerHTML = '<div style="width:100%">'
+      + '<div style="font-size:12px;color:var(--fg-secondary);margin-bottom:4px;text-align:center" id="upd-progress-text">下载中 0%</div>'
+      + '<div style="width:100%;height:8px;background:var(--bg-secondary);border-radius:4px;overflow:hidden">'
+      + '<div id="upd-progress-bar" style="width:0%;height:100%;background:var(--accent);border-radius:4px;transition:width .3s"></div></div></div>';
+
+    const poll = setInterval(async () => {
+      const s = await api('get_download_progress');
+      if (!s) return;
+      const pct = s.progress || 0;
+      document.getElementById('upd-progress-bar').style.width = pct + '%';
+      if (s.status === 'downloading') {
+        document.getElementById('upd-progress-text').textContent = '下载中 ' + pct + '%';
+      } else if (s.status === 'done') {
+        clearInterval(poll);
+        document.getElementById('upd-progress-text').textContent = '下载完成，启动安装...';
+        const r = await api('run_downloaded_installer');
+        overlay.remove();
+        if (r) {
+          showToast('安装程序已启动，安装完成后将自动更新');
+        } else {
+          showToast('启动安装程序失败');
+        }
+      } else if (s.status === 'error') {
+        clearInterval(poll);
+        document.getElementById('upd-progress-text').textContent = '下载失败: ' + (s.error || '未知错误');
+        container.innerHTML += '<button id="upd-retry" class="btn btn-primary" style="width:100%;margin-top:8px">重试</button>';
+        document.getElementById('upd-retry').onclick = () => { overlay.remove(); showUpdateDialogFromMain(current, latest, url); };
+      }
+    }, 500);
+  };
+  document.getElementById('upd-later').onclick = () => { overlay.remove(); };
+  overlay.onkeydown = (e) => { if (e.key === 'Escape') overlay.remove(); };
+}
+
+function showConfirm(title, message) {
+  return new Promise(resolve => {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:200;animation:fadeIn .15s';
+    overlay.onclick = (e) => { if (e.target === overlay) { overlay.remove(); resolve(false); } };
+    const box = document.createElement('div');
+    box.style.cssText = 'background:var(--surface);border-radius:var(--radius-lg);padding:24px 28px;width:360px;border:1px solid var(--border);box-shadow:var(--shadow-lg)';
+    box.innerHTML = '<div style="margin-bottom:16px"><h2 style="font-size:15px;font-weight:600;color:var(--fg);margin-bottom:4px">' + title + '</h2><p style="font-size:13px;color:var(--fg-secondary)">' + message + '</p></div>'
+      + '<div style="display:flex;gap:8px;justify-content:flex-end">'
+      + '<button id="modal-cancel" class="btn btn-secondary">取消</button>'
+      + '<button id="modal-confirm" class="btn btn-danger">确定</button>'
+      + '</div>';
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+    document.getElementById('modal-confirm').focus();
+    const cleanup = () => { overlay.remove(); };
+    document.getElementById('modal-confirm').onclick = () => { cleanup(); resolve(true); };
+    document.getElementById('modal-cancel').onclick = () => { cleanup(); resolve(false); };
+    overlay.onkeydown = (e) => { if (e.key === 'Escape') { cleanup(); resolve(false); } };
+  });
+}
+
+/* Toast */
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+/* Sync: upload / download */
+async function showUploadWarning() {
+  const s = await api('get_settings');
+  if (!s) return true;
+  if (!s.sync_delete_remote) return true;
+  if (s.sync_hide_upload_warning) return true;
+
+  return new Promise(resolve => {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:200;animation:fadeIn .15s';
+    overlay.onclick = (e) => { if (e.target === overlay) { overlay.remove(); resolve(false); } };
+    const box = document.createElement('div');
+    box.style.cssText = 'background:var(--surface);border-radius:var(--radius-lg);padding:24px 28px;width:380px;border:1px solid var(--border);box-shadow:var(--shadow-lg)';
+    box.innerHTML = '<div style="margin-bottom:14px"><h2 style="font-size:15px;font-weight:600;color:var(--fg);margin-bottom:8px">上传确认</h2>'
+      + '<p style="font-size:13px;color:var(--fg-secondary);line-height:1.6">上传会将本地的完整状态同步到远端，包括新增、更新和删除操作。远程文件将被覆盖，建议先下载备份。</p></div>'
+      + '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--muted);margin-bottom:16px;user-select:none">'
+      + '<input id="upload-warn-hide" type="checkbox" style="width:15px;height:15px;accent-color:var(--accent);cursor:pointer">不再提醒</label>'
+      + '<div style="display:flex;gap:8px;justify-content:flex-end">'
+      + '<button id="modal-cancel" class="btn btn-secondary">取消</button>'
+      + '<button id="modal-confirm" class="btn btn-primary">继续上传</button></div>';
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+    document.getElementById('modal-confirm').focus();
+    const cleanup = () => { overlay.remove(); };
+    document.getElementById('modal-confirm').onclick = async () => {
+      const hide = document.getElementById('upload-warn-hide').checked;
+      if (hide) await api('save_settings', { sync_hide_upload_warning: true });
+      cleanup(); resolve(true);
+    };
+    document.getElementById('modal-cancel').onclick = () => { cleanup(); resolve(false); };
+    overlay.onkeydown = (e) => { if (e.key === 'Escape') { cleanup(); resolve(false); } };
+  });
+}
+
+/* Sync progress */
+let syncPollTimer = null;
+let syncBg = false;
+
+function hideSyncProgress() {
+  syncBg = true;
+  const el = document.getElementById('sync-progress-overlay');
+  if (el) el.style.display = 'none';
+  if (syncPollTimer) { clearInterval(syncPollTimer); syncPollTimer = null; }
+}
+
+function hideSyncDone() {
+  const el = document.getElementById('sync-done-overlay');
+  if (el) el.style.display = 'none';
+}
+
+async function cancelSync() {
+  const button = document.getElementById('sync-progress-cancel-btn');
+  button.disabled = true;
+  button.textContent = '正在取消...';
+  const result = await api('cancel_sync');
+  if (result && result.requested) {
+    document.getElementById('sync-progress-title').textContent = '正在取消';
+    document.getElementById('sync-progress-file').textContent = '正在结束当前传输...';
+  }
+}
+
+function formatSpeed(bytesPerSec) {
+  if (bytesPerSec >= 1048576) return (bytesPerSec / 1048576).toFixed(1) + ' MB/s';
+  if (bytesPerSec >= 1024) return (bytesPerSec / 1024).toFixed(1) + ' KB/s';
+  return bytesPerSec.toFixed(0) + ' B/s';
+}
+
+async function doSyncWithProgress(method, title, progressSetting, doneSetting) {
+  const s = await api('get_settings');
+  const showProgress = s ? s[progressSetting] !== false : true;
+  const showDone = s ? s[doneSetting] !== false : true;
+
+  const warnOk = await showUploadWarning();
+  if (!warnOk) return;
+
+  syncBg = false;
+
+  if (showProgress) {
+    const po = document.getElementById('sync-progress-overlay');
+    if (po) {
+      document.getElementById('sync-progress-title').textContent = title;
+      document.getElementById('sync-progress-file').textContent = '准备中...';
+      document.getElementById('sync-progress-bar').style.width = '0%';
+      document.getElementById('sync-progress-pct').textContent = '0%';
+      document.getElementById('sync-progress-speed').textContent = '';
+      const cancelButton = document.getElementById('sync-progress-cancel-btn');
+      cancelButton.disabled = false;
+      cancelButton.textContent = '取消任务';
+      po.style.display = 'flex';
+      syncPollTimer = setInterval(async () => {
+        const p = await api('get_sync_progress');
+        if (!p || p.status === 'idle') return;
+        if (p.status === 'cancelling') {
+          document.getElementById('sync-progress-title').textContent = '正在取消';
+        }
+        document.getElementById('sync-progress-file').textContent = p.current_file || '';
+        document.getElementById('sync-progress-bar').style.width = (p.progress || 0) + '%';
+        document.getElementById('sync-progress-pct').textContent = (p.progress || 0) + '%';
+        if (p.speed) {
+          document.getElementById('sync-progress-speed').textContent = formatSpeed(p.speed);
+        }
+      }, 300);
+    }
+  }
+
+  const r = await api(method);
+  if (syncPollTimer) { clearInterval(syncPollTimer); syncPollTimer = null; }
+
+  if (showProgress && !syncBg) {
+    const po = document.getElementById('sync-progress-overlay');
+    if (po) po.style.display = 'none';
+  }
+
+  if (r && r.cancelled) {
+    const completed = (r.uploaded || r.downloaded || 0) + (r.skipped || 0);
+    showToast('已取消，已完成 ' + completed + ' 个');
+  } else if (r && r.ok) {
+    const cnt = r.uploaded || r.downloaded || 0;
+    showToast('完成: ' + cnt + ' 个');
+    if (showDone) {
+      document.getElementById('sync-done-title').textContent = title + '完成';
+      document.getElementById('sync-done-detail').textContent = '成功 ' + cnt + ' 个';
+      const doo = document.getElementById('sync-done-overlay');
+      if (doo) doo.style.display = 'flex';
+    }
+  } else {
+    showToast('失败: ' + ((r && r.error) || '未知错误'));
+  }
+}
+
+async function syncUpload() {
+  await doSyncWithProgress('sync_push', '上传中', 'show_upload_progress', 'show_upload_done');
+}
+
+async function syncDownload() {
+  await doSyncWithProgress('sync_pull', '下载中', 'show_download_progress', 'show_download_done');
+  refreshMemes(); refreshTags(); refreshCollections();
+}
+
+function hide() { try { pywebview.api.hide_window(); } catch(e) {} }
+function openSettings() { try { pywebview.api.open_settings(); } catch(e) {} }
+
+/* Drag-and-drop import */
+function imageNameLooksImportable(value) {
+  return /\.(png|jpe?g|gif|webp|bmp)(?:$|[?#])/i.test(String(value || ''));
+}
+
+function imageUrlFromDataTransfer(dataTransfer) {
+  let html = '';
+  try { html = dataTransfer.getData('text/html') || ''; } catch(_) {}
+  if (html) {
+    const match = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+    if (match && /^(https?:|data:image\/)/i.test(match[1])) return match[1];
+  }
+  let uri = '';
+  try { uri = dataTransfer.getData('text/uri-list') || ''; } catch(_) {}
+  uri = uri.split(/\r?\n/).map(line => line.trim()).find(line => line && !line.startsWith('#')) || '';
+  if (!uri) {
+    try { uri = (dataTransfer.getData('text/plain') || '').trim(); } catch(_) {}
+  }
+  return /^(data:image\/)/i.test(uri) || (/^https?:/i.test(uri) && imageNameLooksImportable(uri))
+    ? uri : '';
+}
+
+function isImportableImageFile(file) {
+  return !!file && (/^image\/(png|jpeg|gif|webp|bmp)$/i.test(file.type || '')
+    || imageNameLooksImportable(file.name));
+}
+
+function hasExternalFilePayload(dataTransfer) {
+  if (!dataTransfer || !['idle', 'external-import'].includes(dragState.intent)) return false;
+  try {
+    if (Array.from(dataTransfer.types || []).some(type => type === 'Files')) return true;
+    if (Array.from(dataTransfer.files || []).length) return true;
+    return Array.from(dataTransfer.items || []).some(item => item.kind === 'file');
+  } catch(_) {
+    return false;
+  }
+}
+
+function classifyExternalImageDrop(dataTransfer) {
+  if (!dataTransfer || !['idle', 'external-import'].includes(dragState.intent)) return null;
+  const files = [];
+  try {
+    Array.from(dataTransfer.files || []).forEach(file => {
+      if (isImportableImageFile(file)) files.push(file);
+    });
+    if (!files.length) {
+      Array.from(dataTransfer.items || []).forEach(item => {
+        if (item.kind !== 'file' || !/^image\//i.test(item.type || '')) return;
+        const file = item.getAsFile();
+        if (file && isImportableImageFile(file)) files.push(file);
+      });
+    }
+  } catch(_) {}
+  const uri = imageUrlFromDataTransfer(dataTransfer);
+  if (!files.length && !uri) return null;
+  return { files, uri };
+}
+
+(function() {
+  const overlay = document.getElementById('drop-overlay');
+  if (!overlay) return;
+  document.addEventListener('dragenter', (e) => {
+    const hasFiles = hasExternalFilePayload(e.dataTransfer);
+    const payload = classifyExternalImageDrop(e.dataTransfer);
+    if (!hasFiles && !payload) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragState.intent = 'external-import';
+    dragState.counter++;
+    if (payload) overlay.classList.add('drag-over');
+  });
+  document.addEventListener('dragover', (e) => {
+    const hasFiles = hasExternalFilePayload(e.dataTransfer);
+    const payload = classifyExternalImageDrop(e.dataTransfer);
+    if (!hasFiles && !payload) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (payload) overlay.classList.add('drag-over');
+  });
+  document.addEventListener('dragleave', () => {
+    if (dragState.intent === 'external-import') {
+      dragState.counter--;
+      if (dragState.counter <= 0) clearDragState();
+    }
+  });
+  document.addEventListener('drop', async (e) => {
+    const hasFiles = hasExternalFilePayload(e.dataTransfer);
+    const payload = classifyExternalImageDrop(e.dataTransfer);
+    if (!hasFiles && !payload) {
+      clearDragState();
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    clearDragState();
+    if (!payload) return;
+    if (payload.uri) {
+      try {
+        const r = await api('download_original_image', payload.uri);
+        if (r && r.ok) {
+          sessionStorage.setItem('ohmymeme-post-import', '1');
+          location.reload();
+          return;
+        }
+      } catch(_) {}
+    }
+    if (payload.files.length) {
+      try {
+        const files = await Promise.all(payload.files.map(async file => ({
+          name: file.name,
+          data: await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result.split(',')[1]);
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(file);
+          }),
+        })));
+        const res = await fetch('/api/upload/', {
+          method: 'POST', headers: {
+            'Content-Type': 'application/json',
+            'X-OhMyMeme-Token': window.__OHMYMEME_UPLOAD_TOKEN__ || '',
+          },
+          body: JSON.stringify({ files }),
+        });
+        if (res.ok) {
+          sessionStorage.setItem('ohmymeme-post-import', '1');
+          location.reload();
+        }
+      } catch(_) {}
+    }
+  });
+})();
+
+/* Window Drag */
+let windowDragState = null;
+const titlebar = document.getElementById('titlebar');
+titlebar.addEventListener('mousedown', async (e) => {
+  if (e.button !== 0) return;
+  if (e.target.closest('.title-btn')) return;
+  const nativeDrag = await api('start_window_drag', e.button + 1, e.screenX, e.screenY);
+  if (nativeDrag) return;   // Linux：交给合成器拖动
+  windowDragState = { sx: e.screenX, sy: e.screenY };
+  e.preventDefault();
+});
+document.addEventListener('mousemove', (e) => {
+  if (!windowDragState) return;
+  const dx = e.screenX - windowDragState.sx, dy = e.screenY - windowDragState.sy;
+  if (dx !== 0 || dy !== 0) {
+    api('move_window', dx, dy);
+    windowDragState.sx = e.screenX; windowDragState.sy = e.screenY;
+  }
+});
+document.addEventListener('mouseup', () => { windowDragState = null; });
+
+async function checkUpdateAndPrompt() {
+  try {
+    const upd = await api('check_update');
+    if (upd && upd.has_update) {
+      showUpdateDialogFromMain(upd.current, upd.latest, upd.download_url);
+    }
+  } catch(e) {}
+}
+
+/* Init */
+document.addEventListener('DOMContentLoaded', async () => {
+  const postImportSelection =
+    sessionStorage.getItem('ohmymeme-post-import') === '1';
+  sessionStorage.removeItem('ohmymeme-post-import');
+  initDragReorder();
+  document.getElementById('loading').classList.remove('hidden');
+  const data = await api('get_init_data');
+  if (data) {
+    memes = data.memes || [];
+    renderGrid();
+    allTags = data.tags || [];
+    renderTags();
+    collections = data.collections || [];
+    if (postImportSelection) await selectModeBaseCollection();
+    else await selectDefaultCollection();
+  }
+  document.getElementById('loading').classList.add('hidden');
+  document.getElementById('search').focus();
+  setTimeout(async () => {
+    await api('rescan_cache');
+    await api('run_auto_sync');
+    allTags = await api('get_tags') || [];
+    renderTags();
+    collections = await api('get_collections') || [];
+    if (postImportSelection) await selectModeBaseCollection();
+    else await selectDefaultCollection();
+    await checkUpdateAndPrompt();
+  }, 300);
+  // 每日检测更新（复用启动时的检测与弹窗逻辑）
+  setInterval(checkUpdateAndPrompt, 24 * 60 * 60 * 1000);
+});
+</script>
+
+<!-- Sync progress overlay -->
+<div id="sync-progress-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:500;animation:fadeIn .15s">
+  <div style="background:var(--surface);border-radius:var(--radius-lg);padding:24px 28px;width:420px;border:1px solid var(--border);box-shadow:var(--shadow-lg);text-align:center">
+    <div style="font-size:14px;font-weight:600;color:var(--fg);margin-bottom:4px" id="sync-progress-title">同步中...</div>
+    <div style="font-size:12px;color:var(--fg-secondary);margin-bottom:12px;word-break:break-all" id="sync-progress-file">准备中</div>
+    <div style="width:100%;height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin-bottom:6px">
+      <div id="sync-progress-bar" style="width:0%;height:100%;background:var(--accent);border-radius:4px;transition:width .3s"></div>
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:16px">
+      <span id="sync-progress-pct">0%</span>
+      <span id="sync-progress-speed" style="margin-left:12px">0 KB/s</span>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button class="btn btn-secondary btn-sm" onclick="hideSyncProgress()">后台运行</button>
+      <button id="sync-progress-cancel-btn" class="btn btn-secondary btn-sm" style="border-color:#ef4444;color:#ef4444" onclick="cancelSync()">取消任务</button>
+    </div>
+  </div>
+</div>
+
+<div id="sync-done-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:501;animation:fadeIn .15s">
+  <div style="background:var(--surface);border-radius:var(--radius-lg);padding:24px 28px;width:380px;border:1px solid var(--border);box-shadow:var(--shadow-lg);text-align:center">
+    <div style="font-size:14px;font-weight:600;color:var(--fg);margin-bottom:8px" id="sync-done-title">同步完成</div>
+    <div style="font-size:13px;color:var(--fg-secondary);line-height:1.6;margin-bottom:18px" id="sync-done-detail"></div>
+    <button class="btn btn-primary" onclick="hideSyncDone()">关闭</button>
+  </div>
+</div>
+
+<div id="import-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);align-items:center;justify-content:center;z-index:400;animation:fadeIn .15s" onclick="if(event.target===this)closeImportMenu()">
+  <div style="background:var(--surface);border-radius:var(--radius-lg);padding:20px 24px;width:280px;border:1px solid var(--border);box-shadow:var(--shadow-lg)">
+    <div style="font-size:14px;font-weight:600;color:var(--fg);margin-bottom:14px">选择导入方式</div>
+    <button class="btn btn-primary" style="width:100%;margin-bottom:8px" onclick="importLocal()">本地导入</button>
+    <button class="btn btn-primary" style="width:100%;margin-bottom:8px" onclick="importFolder()">导入文件夹</button>
+    <button class="btn btn-primary" style="width:100%;margin-bottom:8px" onclick="importClipboard()">从剪贴板导入</button>
+    <button class="btn btn-secondary" style="width:100%" onclick="importQQ()">从手机版 QQ 缓存获取</button>
+    <div style="margin-top:12px;text-align:center">
+      <button class="btn btn-ghost btn-sm" onclick="closeImportMenu()">取消</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

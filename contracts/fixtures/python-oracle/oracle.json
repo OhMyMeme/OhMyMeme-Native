@@ -1,0 +1,185 @@
+{
+  "ids": {
+    "first": 1,
+    "second": 2,
+    "third": 3
+  },
+  "search_all": [
+    {
+      "id": 3,
+      "filename": "c.webp",
+      "file_hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "original_name": "Gamma",
+      "width": 3,
+      "height": 2,
+      "file_size": 140,
+      "mime_type": "image/webp",
+      "sort_order": 0,
+      "stego_of_hash": null,
+      "from_stego": 1,
+      "is_animated": 1
+    },
+    {
+      "id": 1,
+      "filename": "a.png",
+      "file_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "original_name": "Alpha",
+      "width": 4,
+      "height": 3,
+      "file_size": 77,
+      "mime_type": "image/png",
+      "sort_order": 1,
+      "stego_of_hash": null,
+      "from_stego": 0,
+      "is_animated": 0
+    },
+    {
+      "id": 2,
+      "filename": "b.gif",
+      "file_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "original_name": "Beta",
+      "width": 3,
+      "height": 2,
+      "file_size": 111,
+      "mime_type": "image/gif",
+      "sort_order": 2,
+      "stego_of_hash": null,
+      "from_stego": 0,
+      "is_animated": 1
+    }
+  ],
+  "search_cat": [
+    {
+      "id": 1,
+      "filename": "a.png",
+      "file_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "original_name": "Alpha",
+      "width": 4,
+      "height": 3,
+      "file_size": 77,
+      "mime_type": "image/png",
+      "sort_order": 1,
+      "stego_of_hash": null,
+      "from_stego": 0,
+      "is_animated": 0
+    },
+    {
+      "id": 2,
+      "filename": "b.gif",
+      "file_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "original_name": "Beta",
+      "width": 3,
+      "height": 2,
+      "file_size": 111,
+      "mime_type": "image/gif",
+      "sort_order": 2,
+      "stego_of_hash": null,
+      "from_stego": 0,
+      "is_animated": 1
+    }
+  ],
+  "search_animated": [
+    {
+      "id": 3,
+      "filename": "c.webp",
+      "file_hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "original_name": "Gamma",
+      "width": 3,
+      "height": 2,
+      "file_size": 140,
+      "mime_type": "image/webp",
+      "sort_order": 0,
+      "stego_of_hash": null,
+      "from_stego": 1,
+      "is_animated": 1
+    },
+    {
+      "id": 2,
+      "filename": "b.gif",
+      "file_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "original_name": "Beta",
+      "width": 3,
+      "height": 2,
+      "file_size": 111,
+      "mime_type": "image/gif",
+      "sort_order": 2,
+      "stego_of_hash": null,
+      "from_stego": 0,
+      "is_animated": 1
+    }
+  ],
+  "search_static": [
+    {
+      "id": 1,
+      "filename": "a.png",
+      "file_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "original_name": "Alpha",
+      "width": 4,
+      "height": 3,
+      "file_size": 77,
+      "mime_type": "image/png",
+      "sort_order": 1,
+      "stego_of_hash": null,
+      "from_stego": 0,
+      "is_animated": 0
+    }
+  ],
+  "favorites": [
+    {
+      "id": 1,
+      "filename": "a.png",
+      "file_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "original_name": "Alpha",
+      "width": 4,
+      "height": 3,
+      "file_size": 77,
+      "mime_type": "image/png",
+      "sort_order": 1,
+      "stego_of_hash": null,
+      "from_stego": 0,
+      "is_animated": 0
+    }
+  ],
+  "recent": [
+    {
+      "id": 2,
+      "filename": "b.gif",
+      "file_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "original_name": "Beta",
+      "width": 3,
+      "height": 2,
+      "file_size": 111,
+      "mime_type": "image/gif",
+      "sort_order": 2,
+      "stego_of_hash": null,
+      "from_stego": 0,
+      "is_animated": 1
+    }
+  ],
+  "collections": [
+    [
+      2,
+      "Animated",
+      1,
+      0
+    ],
+    [
+      1,
+      "Examples",
+      null,
+      0
+    ]
+  ],
+  "root_collection_count": 3,
+  "crypto": {
+    "machine_id": "fixture-machine",
+    "plaintext": "native-secret",
+    "fernet": "AAECAwQFBgcICQoLDA0OD2dBQUFBQUJxY1ppNUFBRUNBd1FGQmdjSUNRb0xEQTBPRC1LejZLbko1RUt2ekxTSVJIdmZIY2FzWTU3c0U4SW01YjRaUXJtaFI3ek5QV2dyQjFqemplSVNHMEJxVi1hOGpnPT0=",
+    "xor": "AAECAwQFBgcICQoLDA0ODxsgGl4nJ18GNjccVDo="
+  },
+  "stg3": {
+    "original_size": 77,
+    "restored_size": 77,
+    "restored_matches_original": true
+  }
+}

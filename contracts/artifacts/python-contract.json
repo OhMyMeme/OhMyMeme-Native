@@ -1,0 +1,417 @@
+{
+  "source_commit": "f1e4c95f49d3025d1adc7adf8a14e5207029c202",
+  "source_branch": "dev",
+  "api": {
+    "JsApi": [
+      {
+        "name": "search_memes",
+        "signature": "self, keyword: str='', tags: list=None, collection_id: int=None"
+      },
+      {
+        "name": "get_tags",
+        "signature": "self"
+      },
+      {
+        "name": "get_init_data",
+        "signature": "self"
+      },
+      {
+        "name": "copy_meme",
+        "signature": "self, meme_id: int"
+      },
+      {
+        "name": "begin_external_drag",
+        "signature": "self, meme_id: int"
+      },
+      {
+        "name": "toggle_favorite",
+        "signature": "self, meme_id: int"
+      },
+      {
+        "name": "is_favorite",
+        "signature": "self, meme_id: int"
+      },
+      {
+        "name": "rename_meme",
+        "signature": "self, meme_id: int, new_name: str"
+      },
+      {
+        "name": "delete_meme",
+        "signature": "self, meme_id: int"
+      },
+      {
+        "name": "get_collections",
+        "signature": "self"
+      },
+      {
+        "name": "get_child_collections",
+        "signature": "self, parent_id: int"
+      },
+      {
+        "name": "add_to_collection",
+        "signature": "self, meme_id: int, name: str"
+      },
+      {
+        "name": "add_to_existing_collection",
+        "signature": "self, meme_id: int, collection_id: int"
+      },
+      {
+        "name": "reorder_memes",
+        "signature": "self, meme_ids: list"
+      },
+      {
+        "name": "reorder_collections",
+        "signature": "self, collection_ids: list"
+      },
+      {
+        "name": "delete_collection",
+        "signature": "self, collection_id: int"
+      },
+      {
+        "name": "create_subcollection",
+        "signature": "self, name: str, parent_id: int"
+      },
+      {
+        "name": "record_meme_use",
+        "signature": "self, meme_id: int"
+      },
+      {
+        "name": "remove_from_recent",
+        "signature": "self, meme_id: int"
+      },
+      {
+        "name": "remove_from_collection",
+        "signature": "self, meme_id: int, collection_id: int"
+      },
+      {
+        "name": "log",
+        "signature": "self, msg, level='info'"
+      },
+      {
+        "name": "rescan_cache",
+        "signature": "self"
+      },
+      {
+        "name": "check_update",
+        "signature": "self, debug: bool=False"
+      },
+      {
+        "name": "start_download",
+        "signature": "self, url: str"
+      },
+      {
+        "name": "get_download_progress",
+        "signature": "self"
+      },
+      {
+        "name": "run_downloaded_installer",
+        "signature": "self"
+      },
+      {
+        "name": "download_update",
+        "signature": "self, url: str"
+      },
+      {
+        "name": "check_connectivity",
+        "signature": "self"
+      },
+      {
+        "name": "download_original_image",
+        "signature": "self, url: str"
+      },
+      {
+        "name": "get_sync_progress",
+        "signature": "self"
+      },
+      {
+        "name": "sync_push",
+        "signature": "self"
+      },
+      {
+        "name": "sync_pull",
+        "signature": "self"
+      },
+      {
+        "name": "run_auto_sync",
+        "signature": "self"
+      },
+      {
+        "name": "sync_test",
+        "signature": "self"
+      },
+      {
+        "name": "import_memes",
+        "signature": "self"
+      },
+      {
+        "name": "import_from_clipboard",
+        "signature": "self"
+      },
+      {
+        "name": "open_settings",
+        "signature": "self"
+      },
+      {
+        "name": "get_settings",
+        "signature": "self"
+      },
+      {
+        "name": "save_settings",
+        "signature": "self, settings: dict"
+      },
+      {
+        "name": "reset_settings",
+        "signature": "self"
+      },
+      {
+        "name": "move_window",
+        "signature": "self, dx: int, dy: int"
+      },
+      {
+        "name": "start_window_drag",
+        "signature": "self, button: int, root_x: int, root_y: int"
+      },
+      {
+        "name": "hide_window",
+        "signature": "self"
+      }
+    ],
+    "SettingsApi": [
+      {
+        "name": "check_connectivity",
+        "signature": "self"
+      },
+      {
+        "name": "get_settings",
+        "signature": "self"
+      },
+      {
+        "name": "save_settings",
+        "signature": "self, settings: dict"
+      },
+      {
+        "name": "reset_settings",
+        "signature": "self"
+      },
+      {
+        "name": "move_window",
+        "signature": "self, dx: int, dy: int"
+      },
+      {
+        "name": "start_window_drag",
+        "signature": "self, button: int, root_x: int, root_y: int"
+      },
+      {
+        "name": "start_qq_import",
+        "signature": "self"
+      },
+      {
+        "name": "get_qq_import_progress",
+        "signature": "self"
+      },
+      {
+        "name": "save_qq_zip",
+        "signature": "self"
+      },
+      {
+        "name": "open_adb_folder",
+        "signature": "self"
+      },
+      {
+        "name": "export_logs",
+        "signature": "self"
+      },
+      {
+        "name": "open_adb_help",
+        "signature": "self"
+      },
+      {
+        "name": "cancel_qq_import",
+        "signature": "self"
+      },
+      {
+        "name": "qqnt_check_env",
+        "signature": "self"
+      },
+      {
+        "name": "qqnt_pick_ini",
+        "signature": "self"
+      },
+      {
+        "name": "qqnt_pick_userdata",
+        "signature": "self"
+      },
+      {
+        "name": "qqnt_start",
+        "signature": "self, qq_number: str"
+      },
+      {
+        "name": "qqnt_get_progress",
+        "signature": "self"
+      },
+      {
+        "name": "qqnt_sync_now",
+        "signature": "self"
+      },
+      {
+        "name": "qqnt_get_sync_status",
+        "signature": "self"
+      },
+      {
+        "name": "qqnt_cancel",
+        "signature": "self"
+      },
+      {
+        "name": "import_memes",
+        "signature": "self"
+      },
+      {
+        "name": "close_settings",
+        "signature": "self"
+      },
+      {
+        "name": "get_current_version",
+        "signature": "self"
+      },
+      {
+        "name": "check_update",
+        "signature": "self, debug: bool=False"
+      },
+      {
+        "name": "start_download",
+        "signature": "self, url: str"
+      },
+      {
+        "name": "get_download_progress",
+        "signature": "self"
+      },
+      {
+        "name": "run_downloaded_installer",
+        "signature": "self"
+      },
+      {
+        "name": "download_update",
+        "signature": "self, url: str"
+      },
+      {
+        "name": "get_sync_progress",
+        "signature": "self"
+      },
+      {
+        "name": "sync_push",
+        "signature": "self, delete_remote: bool=None"
+      },
+      {
+        "name": "sync_pull",
+        "signature": "self, remove_local: bool=None"
+      },
+      {
+        "name": "sync_test",
+        "signature": "self"
+      },
+      {
+        "name": "delete_all_local",
+        "signature": "self"
+      },
+      {
+        "name": "delete_all_cloud",
+        "signature": "self"
+      },
+      {
+        "name": "get_remote_orphans",
+        "signature": "self, delete: bool=False"
+      },
+      {
+        "name": "check_sync_status",
+        "signature": "self"
+      }
+    ]
+  },
+  "routes": [
+    {
+      "handler": "index",
+      "method": "GET",
+      "path": "/"
+    },
+    {
+      "handler": "settings_page",
+      "method": "GET",
+      "path": "/settings/"
+    },
+    {
+      "handler": "serve_thumb",
+      "method": "GET",
+      "path": "/api/thumb/<meme_id>/<filename>"
+    },
+    {
+      "handler": "serve_original",
+      "method": "GET",
+      "path": "/api/original/<meme_id>/<filename>"
+    },
+    {
+      "handler": "upload_memes",
+      "method": "POST",
+      "path": "/api/upload/"
+    },
+    {
+      "handler": "static_files",
+      "method": "GET",
+      "path": "/<filepath:path>"
+    }
+  ],
+  "config_defaults": {
+    "version": "",
+    "hotkey": "Ctrl+Alt+N",
+    "auto_start": false,
+    "silent_start": false,
+    "language": "zh-CN",
+    "cache_max_size_mb": 500,
+    "thumbnail_size": 150,
+    "sync_auto_fetch_index": false,
+    "sync_auto_sync": false,
+    "sync_type": "",
+    "sync_interval_minutes": 60,
+    "sync_delete_remote": false,
+    "sync_remove_local": false,
+    "sync_hide_upload_warning": false,
+    "sync_threads": 3,
+    "show_upload_progress": true,
+    "show_upload_done": true,
+    "show_download_progress": true,
+    "show_download_done": true,
+    "ftp_host": "",
+    "ftp_port": 21,
+    "ftp_user": "",
+    "ftp_password": "",
+    "ftp_path": "/",
+    "s3_endpoint": "",
+    "s3_region": "",
+    "s3_bucket": "",
+    "s3_access_key": "",
+    "s3_secret_key": "",
+    "r2_account_id": "",
+    "r2_access_key_id": "",
+    "r2_secret_access_key": "",
+    "r2_bucket": "",
+    "r2_path": "",
+    "webdav_url": "",
+    "webdav_user": "",
+    "webdav_password": "",
+    "webdav_path": "",
+    "webdav_timeout": 30,
+    "copy_resize_mode": 1,
+    "copy_resize_max": 200,
+    "theme": "dark",
+    "window_x": -1,
+    "window_y": -1,
+    "auto_play_gif": true,
+    "try_original_image": false,
+    "grouping_mode": "auto",
+    "qqnt_auto_sync_enabled": false,
+    "qqnt_auto_sync_accounts": [],
+    "qqnt_auto_sync_time": "10:00",
+    "qqnt_last_auto_sync_date": "",
+    "quick_collect_hotkey": "Ctrl+Alt+M"
+  },
+  "sqlite_schema": "CREATE TABLE IF NOT EXISTS memes (\n                id          INTEGER PRIMARY KEY AUTOINCREMENT,\n                filename    TEXT    NOT NULL,\n                file_hash   TEXT    NOT NULL DEFAULT '',\n                original_name TEXT  NOT NULL DEFAULT '',\n                width       INTEGER DEFAULT 0,\n                height      INTEGER DEFAULT 0,\n                file_size   INTEGER DEFAULT 0,\n                mime_type   TEXT    DEFAULT 'image/png',\n                sort_order  INTEGER DEFAULT 0,\n                stego_of_hash TEXT DEFAULT NULL,\n                from_stego  INTEGER DEFAULT 0,\n                is_animated INTEGER DEFAULT NULL,\n                created_at  TEXT    NOT NULL DEFAULT (datetime('now','localtime')),\n                updated_at  TEXT    NOT NULL DEFAULT (datetime('now','localtime'))\n            );\n\n            CREATE TABLE IF NOT EXISTS tags (\n                id   INTEGER PRIMARY KEY AUTOINCREMENT,\n                name TEXT    NOT NULL UNIQUE COLLATE NOCASE\n            );\n\n            CREATE TABLE IF NOT EXISTS meme_tags (\n                meme_id INTEGER NOT NULL REFERENCES memes(id) ON DELETE CASCADE,\n                tag_id  INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,\n                PRIMARY KEY (meme_id, tag_id)\n            );\n\n            CREATE TABLE IF NOT EXISTS collections (\n                id          INTEGER PRIMARY KEY AUTOINCREMENT,\n                name        TEXT    NOT NULL COLLATE NOCASE,\n                parent_id   INTEGER DEFAULT NULL\n                              REFERENCES collections(id) ON DELETE CASCADE,\n                sort_order  INTEGER DEFAULT 0\n            );\n\n            CREATE TABLE IF NOT EXISTS meme_collections (\n                meme_id       INTEGER NOT NULL REFERENCES memes(id) ON DELETE CASCADE,\n                collection_id INTEGER NOT NULL\n                              REFERENCES collections(id) ON DELETE CASCADE,\n                sort_order    INTEGER DEFAULT 0,\n                PRIMARY KEY (meme_id, collection_id)\n            );\n\n            CREATE TABLE IF NOT EXISTS favorites (\n                meme_id   INTEGER PRIMARY KEY REFERENCES memes(id) ON DELETE CASCADE,\n                added_at  TEXT NOT NULL DEFAULT (datetime('now','localtime'))\n            );\n\n            CREATE TABLE IF NOT EXISTS recent_uses (\n                meme_id   INTEGER NOT NULL REFERENCES memes(id) ON DELETE CASCADE,\n                used_at   TEXT NOT NULL DEFAULT (datetime('now','localtime')),\n                PRIMARY KEY (meme_id)\n            );\n\n            CREATE INDEX IF NOT EXISTS idx_memes_hash ON memes(file_hash);\n            CREATE INDEX IF NOT EXISTS idx_memes_name ON memes(filename);\n            CREATE INDEX IF NOT EXISTS idx_recent_uses_at ON recent_uses(used_at);"
+}

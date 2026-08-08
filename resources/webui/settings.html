@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+<html lang="zh-CN" style="background:#0d0d0f">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>设置 - OhMyMeme</title>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #0d0d0f; --surface: #151517; --surface-2: #1a1a1d;
+  --card: #1e1e22; --card-hover: #25252a;
+  --border: #2a2a2f; --border-light: #333338;
+  --fg: #e4e4e7; --fg-secondary: #a1a1aa; --muted: #71717a;
+  --accent: #3b82f6; --accent-hover: #60a5fa;
+  --accent-muted: rgba(59,130,246,.1);
+  --radius-sm: 6px; --radius: 8px; --radius-lg: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,.3), 0 1px 2px rgba(0,0,0,.2);
+  --shadow-lg: 0 4px 24px rgba(0,0,0,.5);
+  --transition: 150ms cubic-bezier(0.4,0,0.2,1);
+}
+html { font-size: 14px; border-radius: 10px; overflow: hidden; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+  background: var(--bg); color: var(--fg);
+  height: 100vh; overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  border-radius: 10px; overflow: hidden;
+}
+#app {
+  display: flex; flex-direction: column; height: 100vh;
+  background: var(--bg); border-radius: 10px; overflow: hidden;
+}
+#titlebar {
+  display: flex; align-items: center; gap: 4px;
+  padding: 10px 12px 8px; flex-shrink: 0; cursor: move;
+  -webkit-user-select: none; user-select: none;
+}
+#titlebar .logo {
+  font-size: 14px; font-weight: 600; letter-spacing: -0.02em;
+  color: var(--fg); cursor: move;
+}
+#titlebar .logo span { color: var(--accent); }
+#titlebar .spacer { flex: 1; cursor: move; }
+.title-btn {
+  background: transparent; border: none; color: var(--muted);
+  font-size: 12.5px; cursor: pointer; padding: 5px 12px;
+  border-radius: var(--radius-sm); transition: all var(--transition);
+  font-family: inherit; letter-spacing: 0.01em;
+}
+.title-btn:hover { background: var(--surface-2); color: var(--fg); }
+.title-btn:active { background: var(--card); transform: scale(0.97); }
+
+#body {
+  flex: 1; overflow-y: auto; padding: 0 16px 20px;
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+
+/* Form elements */
+label { display: block; font-size: 12px; font-weight: 500; color: var(--fg-secondary); margin-bottom: 6px; }
+input, select {
+  width: 100%; padding: 8px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--card); color: var(--fg);
+  font-size: 13px; outline: none; font-family: inherit;
+  transition: border-color var(--transition);
+}
+input:focus, select:focus { border-color: var(--accent); }
+input::placeholder { color: var(--muted); }
+input[readonly] { cursor: pointer; }
+
+/* Custom select arrow */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center;
+  background-size: 14px; padding-right: 32px; cursor: pointer;
+}
+select:hover { border-color: var(--border-light); }
+
+/* Checkbox */
+.check-row {
+  display: flex; align-items: center; gap: 10px;
+  cursor: pointer; font-size: 12.5px; color: var(--fg-secondary); font-weight: 500;
+  padding: 4px 0;
+}
+.check-row input[type="checkbox"] {
+  width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer;
+  flex-shrink: 0;
+}
+.check-row:hover { color: var(--fg); }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 7px 18px; font-size: 12.5px; font-family: inherit;
+  border-radius: var(--radius-sm); cursor: pointer; line-height: 1.4;
+  transition: all var(--transition); user-select: none;
+  border: 1px solid transparent; background: transparent; color: var(--fg);
+  white-space: nowrap; text-decoration: none; outline: none;
+}
+.btn:active { transform: scale(0.96); }
+.btn:disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-primary:focus-visible { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.btn-secondary { background: transparent; color: var(--fg); border-color: var(--border); }
+.btn-secondary:hover { background: var(--card); border-color: var(--border-light); }
+.btn-secondary:focus-visible { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--border-light); }
+.btn-ghost { background: transparent; color: var(--muted); border-color: transparent; }
+.btn-ghost:hover { background: var(--surface-2); color: var(--fg); }
+.btn-ghost:focus-visible { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--border-light); }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.btn-flex { flex: 1; }
+
+.section {
+  padding: 16px 0; border-top: 1px solid var(--border);
+}
+.section:first-of-type { border-top: none; padding-top: 4px; }
+.section-title {
+  font-size: 13px; font-weight: 600; color: var(--fg); margin-bottom: 12px;
+}
+
+/* Bottom bar */
+#bottom {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px; border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+/* Sync status */
+#s-sync-status { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+.ftp-row { display: flex; gap: 8px; }
+.ftp-row > * { flex: 1; }
+.form-group { margin-bottom: 10px; }
+.form-group:last-child { margin-bottom: 0; }
+
+/* Toast */
+#toast {
+  position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--surface); color: var(--fg); padding: 9px 22px;
+  border-radius: var(--radius); font-size: 13px;
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-lg); pointer-events: none; z-index: 999;
+  opacity: 0; transition: all 250ms cubic-bezier(0.4,0,0.2,1);
+  white-space: nowrap;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.danger-input { width:100%; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--card); color:var(--fg); font-size:13px; outline:none; font-family:inherit; margin-top:4px; transition:border-color var(--transition); }
+.danger-input:focus { border-color:#ef4444; }
+.danger-input.match { border-color:#22c55e; }
+#qq-status { font-size:11.5px;color:var(--muted);margin-top:6px;word-break:break-all;line-height:1.6; }
+#qq-status.error { color:#ef4444; }
+.hidden-collection-list { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+.hidden-collection-row { display:flex; align-items:center; gap:8px; padding:7px 9px; border:1px solid var(--border); border-radius:6px; background:var(--card); }
+.hidden-collection-row span { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:var(--fg-secondary); }
+.hidden-collection-empty { font-size:11.5px; color:var(--muted); padding:6px 0; }
+.hidden-collection-error { display:flex; align-items:center; gap:8px; font-size:11.5px; color:#f87171; padding:6px 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="titlebar">
+    <div class="logo">OhMy<span>Meme</span> 设置</div>
+    <span class="spacer"></span>
+    <button class="title-btn" onclick="closeSettings()">x</button>
+  </div>
+
+  <div id="body">
+    <div class="section">
+      <div class="form-group">
+        <label>全局快捷键</label>
+        <input id="s-hotkey" readonly onclick="startHotkeyCapture(this)">
+      </div>
+      <div class="form-group">
+        <label>快捷收藏到 OhMyMeme</label>
+        <input id="s-quick-collect-hotkey" readonly onclick="startHotkeyCapture(this)">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">表情分组</div>
+      <div class="form-group">
+        <label>分组方式</label>
+        <select id="s-grouping-mode">
+          <option value="auto">自动分组</option>
+          <option value="manual">手动分组</option>
+        </select>
+      </div>
+      <p style="font-size:11.5px;color:var(--muted);line-height:1.6">自动模式按类型显示；手动模式显示来源分组。</p>
+      <div class="form-group" style="margin-top:12px">
+        <label>已隐藏分组</label>
+        <div id="s-hidden-collections" class="hidden-collection-list"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">版本更新</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        <span style="font-size:12.5px;color:var(--fg-secondary)" id="s-ver-current">当前版本: --</span>
+        <button class="btn btn-secondary btn-sm" id="btn-check-update" onclick="checkUpdate()">检查更新</button>
+      </div>
+      <div id="s-update-status" style="font-size:11.5px;color:var(--muted)"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">启动与开机自启</div>
+      <label class="check-row">
+        <input id="s-auto-start" type="checkbox" onchange="toggleSilentStart()">开机自启
+      </label>
+      <label class="check-row" id="s-silent-row" style="display:none">
+        <input id="s-silent-start" type="checkbox">开机自启时静默启动（直接托盘运行）
+      </label>
+    </div>
+
+    <div class="section">
+      <div class="section-title">通知</div>
+      <label class="check-row">
+        <input id="s-system-notifications" type="checkbox">Windows 系统通知
+      </label>
+    </div>
+
+    <div class="section">
+      <div class="section-title">动图</div>
+      <label class="check-row">
+        <input id="s-gif" type="checkbox">动图自动播放
+      </label>
+    </div>
+
+    <div class="section">
+      <!-- DeepSeek V4 Flash -->
+      <div class="section-title">图片来源</div>
+      <label class="check-row">
+        <input id="s-try-original" type="checkbox" onchange="checkConnectivity()">浏览器来源尝试获取原图
+      </label>
+      <div id="s-net-status" style="font-size:12px;margin-top:4px;padding-left:4px;color:var(--muted)"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">复制处理</div>
+      <label class="check-row" style="gap:8px">
+        复制超限静态图时
+        <select id="s-copy-mode" style="flex:1">
+          <option value="0">不处理，直接复制原图</option>
+          <option value="1">缩放为 WebP</option>
+          <option value="2">转换为 GIF</option>
+          <option value="3">转换为 GIF 并隐写原图（可无损还原）</option>
+        </select>
+      </label>
+      <p style="font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.6">仅处理超限静态图，动图不变。隐写 GIF 可还原原图，但文件更大。</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">从手机导入</div>
+      <p style="font-size:11.5px;color:var(--muted);margin-bottom:10px;line-height:1.6">从已连接的 Android 手机读取 QQ 缓存并打包 ZIP。</p>
+      <div style="display:flex;gap:8px">
+        <button id="btn-qq-import" class="btn btn-primary btn-sm btn-flex" onclick="startQQImport()">从手机版 QQ 缓存导入</button>
+      </div>
+      <div id="qq-status"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">导入电脑 QQ 收藏表情</div>
+      <p style="font-size:11.5px;color:var(--muted);margin-bottom:10px;line-height:1.6">只读导入当前 QQ 缓存，自动去重并保留账号来源。</p>
+      <div style="display:flex;gap:8px">
+        <button id="btn-qqnt-start" class="btn btn-primary btn-sm btn-flex" onclick="startQQNTWizard()">导入电脑 QQ 收藏表情</button>
+      </div>
+      <div id="qqnt-status"></div>
+      <div style="height:1px;background:var(--border);margin:14px 0"></div>
+      <label class="check-row">
+        <input id="s-wechat-auto-sync" type="checkbox">每天自动同步微信表情包
+      </label>
+      <div class="form-group">
+        <label>每日同步时间</label>
+        <input id="s-qqnt-sync-time" type="time" value="10:00">
+      </div>
+      <div class="form-group">
+        <label>同步账号</label>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:8px;margin-bottom:4px">微信账号</div>
+        <div id="s-wechat-sync-accounts" style="font-size:12px;color:var(--muted);margin-top:8px">检测微信账号...</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button id="btn-favorites-sync-now" class="btn btn-secondary btn-sm btn-flex" onclick="favoritesSyncNow()">立即同步</button>
+      </div>
+      <div id="favorites-sync-status" style="font-size:11.5px;color:var(--muted);margin-top:8px"></div>
+    </div>
+
+    <div class="section" id="wechat-probe-section">
+      <div class="section-title">微信表情包</div>
+      <p style="font-size:11.5px;color:var(--muted);margin-bottom:10px;line-height:1.6">
+        只读识别微信收藏资源，不修改微信文件。
+      </p>
+      <div style="display:flex;gap:8px">
+        <button id="btn-wechat-import" class="btn btn-primary btn-sm btn-flex" onclick="startWeChatWizard()">导入微信表情包</button>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:6px">
+        <button id="btn-wechat-probe" class="btn btn-ghost btn-sm" onclick="inspectWeChatProbe()">重新检测</button>
+      </div>
+      <button id="btn-wechat-pick" class="btn btn-ghost btn-sm" onclick="pickWeChatDirectory()">选择微信数据目录</button>
+      <div id="wechat-probe-status" style="font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.6"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">云端同步</div>
+
+      <label class="check-row">
+        <input id="s-sync-fetch" type="checkbox">启动时自动获取远端索引
+      </label>
+      <label class="check-row" style="margin-bottom:12px">
+        <input id="s-sync-auto" type="checkbox">启动时自动同步
+      </label>
+
+      <div class="form-group">
+        <label>存储类型</label>
+        <select id="s-sync-type" onchange="toggleSyncType()">
+          <option value="">无</option>
+          <option value="ftp">FTP</option>
+          <option value="s3">S3 兼容存储</option>
+          <option value="r2">Cloudflare R2</option>
+          <option value="webdav">WebDAV</option>
+        </select>
+      </div>
+
+      <div id="s-sync-options" style="display:none">
+        <label class="check-row">
+          <input id="s-delete-remote" type="checkbox">上传时删除远端文件
+        </label>
+        <label class="check-row">
+          <input id="s-remove-local" type="checkbox">下载时删除本地多余文件
+        </label>
+      <label class="check-row" style="margin-bottom:12px">
+          <input id="s-hide-upload-warn" type="checkbox">上传前不再提醒</label>
+        <label class="check-row">
+          <input id="s-show-up-progress" type="checkbox">上传时显示进度条
+        </label>
+        <label class="check-row">
+          <input id="s-show-up-done" type="checkbox">上传完毕显示提示
+        </label>
+        <label class="check-row">
+          <input id="s-show-dl-progress" type="checkbox">下载时显示进度条
+        </label>
+        <label class="check-row">
+          <input id="s-show-dl-done" type="checkbox">下载完毕显示提示
+        </label>
+        </div>
+
+      <div id="s-sync-ftp" style="display:none">
+        <div class="form-group">
+          <label>FTP 服务器</label>
+          <input id="s-ftp-host" placeholder="ftp.example.com">
+        </div>
+        <div class="ftp-row">
+          <div class="form-group">
+            <label>端口</label>
+            <input id="s-ftp-port" value="21">
+          </div>
+          <div class="form-group">
+            <label>用户名</label>
+            <input id="s-ftp-user" placeholder="anonymous">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>密码</label>
+          <input id="s-ftp-pass" type="password">
+        </div>
+        <div class="form-group">
+          <label>远程路径</label>
+          <input id="s-ftp-path" value="/">
+        </div>
+      </div>
+      <div id="s-sync-s3" style="display:none">
+        <div class="form-group">
+          <label>Endpoint URL</label>
+          <input id="s3-endpoint" placeholder="https://s3.amazonaws.com">
+        </div>
+        <div class="ftp-row">
+          <div class="form-group">
+            <label>Region</label>
+            <input id="s3-region" placeholder="us-east-1">
+          </div>
+          <div class="form-group">
+            <label>Bucket</label>
+            <input id="s3-bucket" placeholder="my-bucket">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Access Key</label>
+          <input id="s3-access-key">
+        </div>
+        <div class="form-group">
+          <label>Secret Key</label>
+          <input id="s3-secret-key" type="password">
+        </div>
+        <div class="form-group">
+          <label>路径前缀（可选）</label>
+          <input id="s3-path" placeholder="ohmy meme">
+        </div>
+      </div>
+      <div id="s-sync-r2" style="display:none">
+        <div class="form-group">
+          <label>Cloudflare Account ID</label>
+          <input id="r2-account-id" placeholder="32 位十六进制字符串">
+        </div>
+        <div class="form-group">
+          <label>R2 Access Key ID</label>
+          <input id="r2-access-key-id">
+        </div>
+        <div class="form-group">
+          <label>R2 Secret Access Key</label>
+          <input id="r2-secret-access-key" type="password">
+        </div>
+        <div class="form-group">
+          <label>Bucket 名称</label>
+          <input id="r2-bucket" placeholder="my-bucket">
+        </div>
+        <div class="form-group">
+          <label>路径前缀（可选）</label>
+          <input id="r2-path" placeholder="ohmy meme">
+        </div>
+      </div>
+      <div id="s-sync-webdav" style="display:none">
+        <div class="form-group">
+          <label>WebDAV URL</label>
+          <input id="wd-url" placeholder="https://example.com/remote.php/dav/files/user">
+        </div>
+        <div class="form-group">
+          <label>用户名</label>
+          <input id="wd-user">
+        </div>
+        <div class="form-group">
+          <label>密码</label>
+          <input id="wd-pass" type="password">
+        </div>
+        <div class="form-group">
+          <label>远程路径（可选）</label>
+          <input id="wd-path" placeholder="ohmy meme">
+        </div>
+      </div>
+      <div id="s-sync-buttons" style="display:none">
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button id="btn-ftp-test" class="btn btn-secondary btn-sm btn-flex" onclick="testSync()">测试连接</button>
+          <button class="btn btn-secondary btn-sm btn-flex" onclick="checkSyncStatus()">检查同步状态</button>
+          <button id="btn-sync-push" class="btn btn-primary btn-sm btn-flex" onclick="syncPush()">上传到远端</button>
+          <button id="btn-sync-pull" class="btn btn-primary btn-sm btn-flex" onclick="syncPull()">从远端下载</button>
+        </div>
+        <div id="s-sync-status" style="margin-top:6px"></div>
+        <div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap">
+          <span style="font-size:12px;color:var(--muted)">云端孤儿文件</span>
+          <button id="btn-orphan-scan" class="btn btn-secondary btn-sm" onclick="scanOrphans()">扫描</button>
+          <button id="btn-orphan-delete" class="btn btn-secondary btn-sm" style="border-color:#ef4444;color:#ef4444" onclick="deleteOrphans()" disabled>删除孤儿</button>
+          <span id="s-orphan-status" style="font-size:11.5px;color:var(--muted)"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section" style="border-color:var(--accent-muted)">
+      <div class="section-title" style="color:#ef4444">危险操作</div>
+      <p style="font-size:11.5px;color:var(--muted);margin-bottom:12px;line-height:1.6">以下操作不可撤销，请谨慎使用</p>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-flex" style="border-color:#ef4444;color:#ef4444" onclick="showDangerConfirm('local')">删除本地所有表情包</button>
+        <button class="btn btn-flex" style="border-color:#ef4444;color:#ef4444" onclick="showDangerConfirm('cloud')">删除云端所有表情包</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">日志</div>
+      <p style="font-size:11.5px;color:var(--muted);margin-bottom:10px;line-height:1.6">导出本次运行至今的 Debug 级日志，便于排查问题</p>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary btn-sm btn-flex" onclick="exportLogs()">导出日志</button>
+      </div>
+      <div id="log-export-status" style="font-size:11.5px;color:var(--muted);margin-top:6px"></div>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <button class="btn btn-ghost btn-sm" onclick="resetSettings()">恢复默认</button>
+    <span class="spacer" style="flex:1"></span>
+    <button class="btn btn-secondary" onclick="closeSettings()">取消</button>
+    <button class="btn btn-primary" onclick="saveSettings()">保存</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Danger confirm overlay -->
+<div id="sync-progress-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:400;animation:fadeIn .15s">
+  <div style="background:var(--surface);border-radius:var(--radius-lg);padding:24px 28px;width:420px;border:1px solid var(--border);box-shadow:var(--shadow-lg);text-align:center">
+    <div style="font-size:14px;font-weight:600;color:var(--fg);margin-bottom:4px" id="sync-progress-title">同步中...</div>
+    <div style="font-size:12px;color:var(--fg-secondary);margin-bottom:12px;word-break:break-all" id="sync-progress-file">准备中</div>
+    <div style="width:100%;height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin-bottom:6px">
+      <div id="sync-progress-bar" style="width:0%;height:100%;background:var(--accent);border-radius:4px;transition:width .3s"></div>
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:16px">
+      <span id="sync-progress-pct">0%</span>
+      <span id="sync-progress-speed" style="margin-left:12px">0 KB/s</span>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button id="sync-progress-bg-btn" class="btn btn-secondary btn-sm" onclick="hideSyncProgress()">后台运行</button>
+      <button id="sync-progress-cancel-btn" class="btn btn-secondary btn-sm" style="border-color:#ef4444;color:#ef4444" onclick="cancelSync()">取消任务</button>
+    </div>
+  </div>
+</div>
+
+<div id="sync-done-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:400;animation:fadeIn .15s">
+  <div style="background:var(--surface);border-radius:var(--radius-lg);padding:24px 28px;width:380px;border:1px solid var(--border);box-shadow:var(--shadow-lg);text-align:center">
+    <div style="font-size:14px;font-weight:600;color:var(--fg);margin-bottom:8px" id="sync-done-title">同步完成</div>
+    <div style="font-size:13px;color:var(--fg-secondary);line-height:1.6;margin-bottom:18px" id="sync-done-detail"></div>
+    <button class="btn btn-primary" onclick="hideSyncDone()">关闭</button>
+  </div>
+</div>
+
+<div id="qq-import-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:400;animation:fadeIn .15s">
+  <div style="background:var(--surface);border-radius:var(--radius-lg);padding:24px 28px;width:400px;border:1px solid var(--border);box-shadow:var(--shadow-lg);text-align:center">
+    <div style="font-size:14px;font-weight:600;color:var(--fg);margin-bottom:4px" id="qq-import-title">正在导入...</div>
+    <div style="font-size:12px;color:var(--fg-secondary);margin-bottom:12px;word-break:break-all" id="qq-import-msg">准备中</div>
+    <div style="width:100%;height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin-bottom:6px">
+      <div id="qq-import-bar" style="width:0%;height:100%;background:var(--accent);border-radius:4px;transition:width .3s"></div>
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:16px">
+      <span id="qq-import-pct">0%</span>
+    </div>
+    <button id="btn-qq-save" class="btn btn-primary" style="display:none" onclick="saveQQZip()">选择保存位置</button>
+    <div id="qq-after-save" style="display:none;margin-top:8px">
+      <p style="font-size:12px;color:var(--fg-secondary);margin-bottom:12px;line-height:1.6">请从 ZIP 中筛选需要的表情包，然后点击下方按钮导入</p>
+      <button id="btn-qq-import-files" class="btn btn-primary" onclick="startImportFromZip()" style="width:100%">选择文件导入</button>
+    </div>
+    <button id="btn-qq-help" class="btn btn-ghost btn-sm" onclick="openADBHelp()" style="display:none">不知道怎么办？</button>
+    <button id="btn-qq-close" class="btn btn-secondary btn-sm" onclick="closeQQOverlay()">关闭</button>
+    <div id="qq-import-error" style="display:none;font-size:12px;color:#ef4444;margin-top:8px"></div>
+  </div>
+</div>
+
+<div id="qqnt-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:400;animation:fadeIn .15s">
+  <div style="background:var(--surface);border-radius:var(--radius-lg);padding:24px 28px;width:460px;border:1px solid var(--border);box-shadow:var(--shadow-lg)">
+    <div style="font-size:14px;font-weight:600;color:var(--fg);margin-bottom:14px">导入电脑 QQ 收藏表情</div>
+
+    <div id="qqnt-step-1">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6" id="qqnt-env-msg">正在检查环境...</div>
+      <div id="qqnt-accounts" style="max-height:220px;overflow-y:auto;margin-bottom:12px"></div>
+      <div id="qqnt-env-actions" style="display:none;margin-bottom:12px">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px" id="qqnt-env-actions-msg"></div>
+        <div style="display:flex;gap:8px">
+          <button id="qqnt-pick-ini" class="btn btn-secondary btn-sm" onclick="qqntPickIni()">选择配置文件</button>
+          <button id="qqnt-pick-userdata" class="btn btn-secondary btn-sm" onclick="qqntPickUserdata()">选择用户数据目录</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="qqnt-step-2" style="display:none">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.7">确认后将把可识别图片复制到 OhMyMeme 数据目录并立即加入表情库。QQ 原始缓存不会被修改。</div>
+      <div style="padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--card)">
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:5px">目标分组</div>
+        <div id="qqnt-target-collection" style="font-size:13px;color:var(--fg);font-weight:500"></div>
+      </div>
+    </div>
+
+    <div id="qqnt-step-3" style="display:none">
+      <div style="font-size:13px;font-weight:500;color:var(--fg);margin-bottom:4px" id="qqnt-progress-title">正在导入...</div>
+      <div style="font-size:12px;color:var(--fg-secondary);margin-bottom:12px;word-break:break-all" id="qqnt-progress-msg">准备中</div>
+      <div style="width:100%;height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin-bottom:6px">
+        <div id="qqnt-progress-bar" style="width:0%;height:100%;background:var(--accent);border-radius:4px;transition:width .3s"></div>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:12px"><span id="qqnt-progress-pct">0%</span></div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:10px;font-size:11.5px;color:var(--muted)">
+        <div>新增 <span id="qqnt-stat-imported">0</span></div>
+        <div>重复 <span id="qqnt-stat-duplicates">0</span></div>
+        <div>未识别 <span id="qqnt-stat-unrecognized">0</span></div>
+        <div>失败 <span id="qqnt-stat-failed">0</span></div>
+      </div>
+      <div id="qqnt-progress-log" style="max-height:160px;overflow-y:auto;font-size:11px;color:var(--muted);text-align:left;line-height:1.6;background:var(--bg);border-radius:var(--radius-sm);padding:8px 10px"></div>
+    </div>
+
+    <div id="qqnt-step-4" style="display:none">
+      <div style="font-size:13px;font-weight:500;color:var(--fg);margin-bottom:10px" id="qqnt-done-title">导入完成</div>
+      <div style="font-size:12.5px;color:var(--fg-secondary);line-height:1.8;margin-bottom:14px" id="qqnt-done-detail"></div>
+      <button class="btn btn-primary btn-sm" onclick="qqntFinish()" style="width:100%">返回主界面查看</button>
+    </div>
+
+    <div id="qqnt-error" style="display:none;font-size:12px;color:#ef4444;margin-top:8px"></div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+      <button id="qqnt-prev" class="btn btn-secondary btn-sm" onclick="qqntPrev()">上一步</button>
+      <button id="qqnt-next" class="btn btn-primary btn-sm" onclick="qqntNext()">下一步</button>
+      <button id="qqnt-close" class="btn btn-ghost btn-sm" onclick="qqntClose()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div id="wechat-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:400;animation:fadeIn .15s" onclick="if(event.target===this)wechatClose()">
+  <div style="background:var(--surface);border-radius:var(--radius-lg);padding:24px 28px;width:460px;border:1px solid var(--border);box-shadow:var(--shadow-lg)" onclick="event.stopPropagation()">
+    <div style="font-size:14px;font-weight:600;color:var(--fg);margin-bottom:14px">导入微信收藏表情</div>
+    <div id="wechat-step-1">
+      <div id="wechat-env-msg" style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6">正在检查微信账号...</div>
+      <div id="wechat-accounts" style="max-height:220px;overflow-y:auto;margin-bottom:12px"></div>
+    </div>
+    <div id="wechat-step-2" style="display:none">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.7">确认后将只读读取所选账号的收藏表情，复制到 OhMyMeme 数据目录。微信原始数据不会被修改。</div>
+      <div style="padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--card)">
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:5px">账号</div>
+        <div id="wechat-target-account" style="font-size:13px;color:var(--fg);font-weight:500"></div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:9px;margin-bottom:5px">目标分组</div>
+        <div id="wechat-target-collection" style="font-size:13px;color:var(--fg);font-weight:500"></div>
+      </div>
+    </div>
+    <div id="wechat-step-3" style="display:none">
+      <div id="wechat-progress-title" style="font-size:13px;font-weight:500;color:var(--fg);margin-bottom:4px">正在导入...</div>
+      <div id="wechat-progress-msg" style="font-size:12px;color:var(--fg-secondary);margin-bottom:12px;word-break:break-all">正在下载并校验表情资源</div>
+      <div style="width:100%;height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin-bottom:6px"><div id="wechat-progress-bar" style="width:35%;height:100%;background:var(--accent);border-radius:4px"></div></div>
+    </div>
+    <div id="wechat-step-4" style="display:none">
+      <div id="wechat-done-title" style="font-size:13px;font-weight:500;color:var(--fg);margin-bottom:10px">导入完成</div>
+      <div id="wechat-done-detail" style="font-size:12.5px;color:var(--fg-secondary);line-height:1.8;margin-bottom:14px"></div>
+      <button class="btn btn-primary btn-sm" onclick="wechatFinish()" style="width:100%">返回主界面查看</button>
+    </div>
+    <div id="wechat-error" style="display:none;font-size:12px;color:#ef4444;margin-top:8px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+      <button id="wechat-prev" class="btn btn-secondary btn-sm" onclick="wechatPrev()">上一步</button>
+      <button id="wechat-next" class="btn btn-primary btn-sm" onclick="wechatNext()">下一步</button>
+      <button class="btn btn-ghost btn-sm" onclick="wechatClose()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div id="danger-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:400;animation:fadeIn .15s" onclick="if(event.target===this)dangerCancel()">
+  <div style="background:var(--surface);border-radius:var(--radius-lg);padding:24px 28px;width:400px;border:1px solid var(--border);box-shadow:var(--shadow-lg)" onclick="event.stopPropagation()">
+    <h2 style="font-size:15px;font-weight:600;color:#ef4444;margin-bottom:10px" id="danger-title">危险操作</h2>
+    <p style="font-size:13px;color:var(--fg-secondary);line-height:1.6;margin-bottom:16px" id="danger-desc">此操作不可撤销。</p>
+    <div style="margin-bottom:10px">
+      <label style="display:block;font-size:12px;font-weight:500;color:var(--fg-secondary);margin-bottom:2px">请在上方输入框输入 <b style="color:#ef4444">confirm</b> 确认</label>
+      <input class="danger-input" id="danger-input-1" placeholder="在此输入 confirm" spellcheck="false" autocomplete="off">
+    </div>
+    <div style="margin-bottom:18px">
+      <label style="display:block;font-size:12px;font-weight:500;color:var(--fg-secondary);margin-bottom:2px">请在下方输入框再次输入 <b style="color:#ef4444">confirm</b> 确认</label>
+      <input class="danger-input" id="danger-input-2" placeholder="在此输入 confirm" spellcheck="false" autocomplete="off">
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-secondary" onclick="dangerCancel()">取消</button>
+      <button class="btn" id="danger-confirm-btn" disabled style="border-color:#ef4444;color:#ef4444" onclick="dangerExec()">确认执行</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* API helper */
+function api(method, ...args) {
+  if (typeof pywebview === 'undefined' || !pywebview.api || typeof pywebview.api[method] !== 'function') {
+    return null;
+  }
+  try { return pywebview.api[method](...args); }
+  catch(e) { console.error('api error', method, e); return null; }
+}
+
+/* Close settings window */
+function closeSettings() {
+  try { pywebview.api.close_settings(); } catch(e) {}
+}
+
+/* Hotkey capture */
+let activeHotkeyCapture = null;
+function cancelHotkeyCapture() {
+  if (!activeHotkeyCapture) return;
+  const { input, originalValue, handler } = activeHotkeyCapture;
+  document.removeEventListener('keydown', handler, true);
+  document.removeEventListener('keyup', handler, true);
+  input.value = originalValue;
+  input.placeholder = '';
+  input.style.borderColor = 'var(--border)';
+  activeHotkeyCapture = null;
+}
+
+function reportFrontendFailure(kind, value) {
+  try {
+    const message = value instanceof Error ? (value.stack || value.message) : String(value || 'unknown');
+    pywebview.api.log(kind + ': ' + message, 'error').catch(() => {});
+  } catch (_) {}
+}
+window.addEventListener('error', e => reportFrontendFailure('window.error', e.error || e.message));
+window.addEventListener('unhandledrejection', e => reportFrontendFailure('unhandledrejection', e.reason));
+
+async function applyCapturedHotkey(input, originalValue) {
+  const field = input.id === 's-quick-collect-hotkey'
+    ? 'quick_collect_hotkey'
+    : 'hotkey';
+  const result = await api('save_settings', { [field]: input.value });
+  if (result?.ok === false && result.error === 'hotkey_conflict') {
+    input.value = originalValue;
+    await reloadPersistedHotkeys();
+    showHotkeyRegistrationError(result);
+    return false;
+  }
+  showToast('快捷键已更新');
+  return true;
+}
+
+function startHotkeyCapture(input) {
+  if (activeHotkeyCapture?.input === input) return;
+  cancelHotkeyCapture();
+  const originalValue = input.value;
+  input.value = '';
+  input.placeholder = '按下快捷键...';
+  input.style.borderColor = 'var(--accent)';
+  const handler = async (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (e.key === 'Escape') {
+      cancelHotkeyCapture();
+      return;
+    }
+    const parts = [];
+    if (e.ctrlKey) parts.push('Ctrl');
+    if (e.altKey) parts.push('Alt');
+    if (e.shiftKey) parts.push('Shift');
+    if (e.metaKey) parts.push('Win');
+    const key = e.key;
+    if (['Control','Alt','Shift','Meta'].includes(key)) return;
+    let mk = key;
+    if (mk === ' ') mk = 'Space';
+    if (mk.length === 1) mk = mk.toUpperCase();
+    parts.push(mk);
+    input.value = parts.join('+');
+    input.placeholder = '';
+    input.style.borderColor = 'var(--border)';
+    document.removeEventListener('keydown', handler, true);
+    document.removeEventListener('keyup', handler, true);
+    activeHotkeyCapture = null;
+    await applyCapturedHotkey(input, originalValue);
+  };
+  activeHotkeyCapture = { input, originalValue, handler };
+  document.addEventListener('keydown', handler, true);
+  document.addEventListener('keyup', handler, true);
+}
+
+async function reloadPersistedHotkeys() {
+  const settings = await api('get_settings');
+  if (!settings) return;
+  const hotkey = document.getElementById('s-hotkey');
+  const quick = document.getElementById('s-quick-collect-hotkey');
+  if (hotkey) hotkey.value = settings.hotkey || 'Ctrl+Alt+N';
+  if (quick) quick.value = settings.quick_collect_hotkey || 'Ctrl+Alt+M';
+}
+
+function showHotkeyRegistrationError(result) {
+  const name = result?.field === 'quick_collect_hotkey'
+    ? '快捷收藏快捷键'
+    : '全局快捷键';
+  showToast(name + '已被占用，请换一个组合');
+}
+
+function toggleSilentStart() {
+  const autoStart = document.getElementById('s-auto-start')?.checked === true;
+  const row = document.getElementById('s-silent-row');
+  if (row) row.style.display = autoStart ? '' : 'none';
+}
+
+async function exportLogs() {
+  const status = document.getElementById('log-export-status');
+  status.textContent = '正在导出...';
+  const r = await api('export_logs');
+  if (!r || !r.ok) {
+    status.textContent = '导出失败：' + ((r && r.error) || '未知错误');
+    return;
+  }
+  status.textContent = '已导出 ' + r.count + ' 条日志：' + r.path;
+  showToast('日志已导出');
+}
+
+async function checkConnectivity() {  // DeepSeek V4 Flash
+  const el = document.getElementById('s-net-status');
+  if (!el) return;
+  el.textContent = '正在检查网络...';
+  el.style.color = 'var(--muted)';
+  try {
+    const r = await api('check_connectivity');
+    if (r && r.ok) {
+      el.innerHTML = '● 已连接 <span style="opacity:.6">(' + (r.latency || '') + ')</span>';
+      el.style.color = '#4caf50';
+    } else {
+      el.textContent = '● 无网络连接';
+      el.style.color = '#f44336';
+    }
+  } catch(_) {
+    el.textContent = '● 检查失败';
+    el.style.color = '#f44336';
+  }
+}
+
+async function refreshHiddenCollections() {
+  const container = document.getElementById('s-hidden-collections');
+  if (!container) return false;
+  const items = await api('get_hidden_collections');
+  if (!Array.isArray(items)) {
+    container.innerHTML = '<div class="hidden-collection-error"><span>隐藏分组加载失败</span>'
+      + '<button class="btn btn-secondary btn-xs" onclick="retryHiddenCollections()">重试</button></div>';
+    return false;
+  }
+  container.replaceChildren();
+  if (!items.length) {
+    container.innerHTML = '<div class="hidden-collection-empty">暂无隐藏分组</div>';
+    return true;
+  }
+  items.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'hidden-collection-row';
+    const name = document.createElement('span');
+    name.textContent = item.name;
+    const button = document.createElement('button');
+    button.className = 'btn btn-secondary btn-xs';
+    button.textContent = '恢复';
+    button.onclick = async () => {
+      button.disabled = true;
+      const result = await api('set_collection_hidden', item.id, false);
+      if (result?.ok) {
+        showToast('分组已恢复');
+        await refreshHiddenCollections();
+      } else {
+        button.disabled = false;
+        showToast('恢复失败');
+      }
+    };
+    row.append(name, button);
+    container.appendChild(row);
+  });
+  return true;
+}
+
+async function retryHiddenCollections() {
+  await refreshHiddenCollections();
+}
+
+/* Load settings */
+async function getSettings() {
+  const s = await api('get_settings');
+  if (!s) return false;
+  const hk = document.getElementById('s-hotkey');
+  const qh = document.getElementById('s-quick-collect-hotkey');
+  const gif = document.getElementById('s-gif');
+  const as = document.getElementById('s-auto-start');
+  const ss = document.getElementById('s-silent-start');
+  const sn = document.getElementById('s-system-notifications');
+  if (hk && s.hotkey) hk.value = s.hotkey;
+  if (qh) qh.value = s.quick_collect_hotkey || 'Ctrl+Alt+M';
+  if (gif) gif.checked = s.auto_play_gif !== false;
+  const to = document.getElementById('s-try-original');
+  if (to) to.checked = s.try_original_image === true;  // DeepSeek V4 Flash
+  const cm = document.getElementById('s-copy-mode');
+  if (cm) cm.value = String(s.copy_resize_mode ?? 1);
+  const gm = document.getElementById('s-grouping-mode');
+  if (gm) gm.value = s.grouping_mode === 'manual' ? 'manual' : 'auto';
+  if (as) as.checked = s.auto_start === true;
+  if (ss) ss.checked = s.silent_start === true;
+  if (sn) sn.checked = s.system_notifications_enabled !== false;
+  const wa = document.getElementById('s-wechat-auto-sync');
+  const qt = document.getElementById('s-qqnt-sync-time');
+  if (wa) wa.checked = s.wechat_auto_sync_enabled === true;
+  if (qt) qt.value = s.qqnt_auto_sync_time || '10:00';
+  toggleSilentStart();
+  const ff = document.getElementById('s-sync-fetch');
+  const sa = document.getElementById('s-sync-auto');
+  const st = document.getElementById('s-sync-type');
+  if (ff) ff.checked = s.sync_auto_fetch_index === true;
+  if (sa) sa.checked = s.sync_auto_sync === true;
+  if (st) { st.value = s.sync_type || ''; toggleSyncType(); }
+  document.getElementById('s-ftp-host').value = s.ftp_host || '';
+  document.getElementById('s-ftp-port').value = s.ftp_port || 21;
+  document.getElementById('s-ftp-user').value = s.ftp_user || '';
+  document.getElementById('s-ftp-pass').value = s.ftp_password || '';
+  document.getElementById('s-ftp-path').value = s.ftp_path || '/';
+  document.getElementById('s3-endpoint').value = s.s3_endpoint || '';
+  document.getElementById('s3-region').value = s.s3_region || '';
+  document.getElementById('s3-bucket').value = s.s3_bucket || '';
+  document.getElementById('s3-access-key').value = s.s3_access_key || '';
+  document.getElementById('s3-secret-key').value = s.s3_secret_key || '';
+  document.getElementById('s3-path').value = s.s3_path || '';
+  document.getElementById('r2-account-id').value = s.r2_account_id || '';
+  document.getElementById('r2-access-key-id').value = s.r2_access_key_id || '';
+  document.getElementById('r2-secret-access-key').value = s.r2_secret_access_key || '';
+  document.getElementById('r2-bucket').value = s.r2_bucket || '';
+  document.getElementById('r2-path').value = s.r2_path || '';
+  document.getElementById('wd-url').value = s.webdav_url || '';
+  document.getElementById('wd-user').value = s.webdav_user || '';
+  document.getElementById('wd-pass').value = s.webdav_password || '';
+  document.getElementById('wd-path').value = s.webdav_path || '';
+  const kr = document.getElementById('s-delete-remote');
+  const rl = document.getElementById('s-remove-local');
+  const hw = document.getElementById('s-hide-upload-warn');
+  if (kr) kr.checked = s.sync_delete_remote === true;
+  if (rl) rl.checked = s.sync_remove_local === true;
+  if (hw) hw.checked = s.sync_hide_upload_warning === true;
+  const up = document.getElementById('s-show-up-progress');
+  const ud = document.getElementById('s-show-up-done');
+  const dp = document.getElementById('s-show-dl-progress');
+  const dd = document.getElementById('s-show-dl-done');
+  if (up) up.checked = s.show_upload_progress !== false;
+  if (ud) ud.checked = s.show_upload_done !== false;
+  if (dp) dp.checked = s.show_download_progress !== false;
+  if (dd) dd.checked = s.show_download_done !== false;
+  // Paint the basic settings first; source probes continue off the initial UI path.
+  setTimeout(() => {
+    Promise.all([
+      loadWeChatSyncAccounts(s.wechat_auto_sync_accounts || []),
+      refreshHiddenCollections(),
+    ]).catch(() => {});
+    checkConnectivity();
+  }, 0);
+  return true;
+}
+
+function toggleSyncType() {
+  const t = document.getElementById('s-sync-type')?.value;
+  const f = document.getElementById('s-sync-ftp');
+  const s3 = document.getElementById('s-sync-s3');
+  const r2 = document.getElementById('s-sync-r2');
+  const wd = document.getElementById('s-sync-webdav');
+  const o = document.getElementById('s-sync-options');
+  const b = document.getElementById('s-sync-buttons');
+  if (f) f.style.display = t === 'ftp' ? 'block' : 'none';
+  if (s3) s3.style.display = t === 's3' ? 'block' : 'none';
+  if (r2) r2.style.display = t === 'r2' ? 'block' : 'none';
+  if (wd) wd.style.display = t === 'webdav' ? 'block' : 'none';
+  if (o) o.style.display = t ? 'block' : 'none';
+  if (b) b.style.display = t ? 'block' : 'none';
+}
+
+function collectSyncSettings() {
+  return {
+    sync_auto_fetch_index: document.getElementById('s-sync-fetch')?.checked === true,
+    sync_auto_sync: document.getElementById('s-sync-auto')?.checked === true,
+    sync_type: document.getElementById('s-sync-type')?.value || '',
+    sync_delete_remote: document.getElementById('s-delete-remote')?.checked === true,
+    sync_remove_local: document.getElementById('s-remove-local')?.checked === true,
+    sync_hide_upload_warning: document.getElementById('s-hide-upload-warn')?.checked === true,
+    ftp_host: document.getElementById('s-ftp-host')?.value || '',
+    ftp_port: parseInt(document.getElementById('s-ftp-port')?.value) || 21,
+    ftp_user: document.getElementById('s-ftp-user')?.value || '',
+    ftp_password: document.getElementById('s-ftp-pass')?.value || '',
+    ftp_path: document.getElementById('s-ftp-path')?.value || '/',
+    s3_endpoint: document.getElementById('s3-endpoint')?.value || '',
+    s3_region: document.getElementById('s3-region')?.value || '',
+    s3_bucket: document.getElementById('s3-bucket')?.value || '',
+    s3_access_key: document.getElementById('s3-access-key')?.value || '',
+    s3_secret_key: document.getElementById('s3-secret-key')?.value || '',
+    s3_path: document.getElementById('s3-path')?.value || '',
+    r2_account_id: document.getElementById('r2-account-id')?.value || '',
+    r2_access_key_id: document.getElementById('r2-access-key-id')?.value || '',
+    r2_secret_access_key: document.getElementById('r2-secret-access-key')?.value || '',
+    r2_bucket: document.getElementById('r2-bucket')?.value || '',
+    r2_path: document.getElementById('r2-path')?.value || '',
+    webdav_url: document.getElementById('wd-url')?.value || '',
+    webdav_user: document.getElementById('wd-user')?.value || '',
+    webdav_password: document.getElementById('wd-pass')?.value || '',
+    webdav_path: document.getElementById('wd-path')?.value || '',
+  };
+}
+
+function validateSync(sync) {
+  if (sync.sync_type === 'ftp') {
+    if (!sync.ftp_host.trim()) {
+      showToast('请输入 FTP 服务器地址');
+      return false;
+    }
+    const port = parseInt(sync.ftp_port);
+    if (!port || port < 1 || port > 65535) {
+      showToast('端口号无效（1-65535）');
+      return false;
+    }
+  }
+  if (sync.sync_type === 's3') {
+    if (!sync.s3_endpoint.trim()) {
+      showToast('请输入 Endpoint URL');
+      return false;
+    }
+    if (!sync.s3_bucket.trim()) {
+      showToast('请输入 Bucket 名称');
+      return false;
+    }
+  }
+  if (sync.sync_type === 'r2') {
+    if (!sync.r2_account_id.trim()) {
+      showToast('请输入 Cloudflare Account ID');
+      return false;
+    }
+    if (!sync.r2_bucket.trim()) {
+      showToast('请输入 Bucket 名称');
+      return false;
+    }
+  }
+  if (sync.sync_type === 'webdav') {
+    if (!sync.webdav_url.trim()) {
+      showToast('请输入 WebDAV URL');
+      return false;
+    }
+  }
+  return true;
+}
+
+async function saveSettings() {
+  cancelHotkeyCapture();
+  const hotkey = document.getElementById('s-hotkey')?.value || 'Ctrl+Alt+N';
+  const quick_collect_hotkey = document.getElementById('s-quick-collect-hotkey')?.value || 'Ctrl+Alt+M';
+  const gif = document.getElementById('s-gif')?.checked !== false;
+  const try_original = document.getElementById('s-try-original')?.checked === true;  // DeepSeek V4 Flash
+  const copy_mode = parseInt(document.getElementById('s-copy-mode')?.value || '1', 10);
+  const grouping_mode = document.getElementById('s-grouping-mode')?.value === 'manual' ? 'manual' : 'auto';
+  const auto_start = document.getElementById('s-auto-start')?.checked === true;
+  const silent_start = document.getElementById('s-silent-start')?.checked === true;
+  const system_notifications_enabled = document.getElementById('s-system-notifications')?.checked !== false;
+  let wechat_auto_sync_enabled = document.getElementById('s-wechat-auto-sync')?.checked === true;
+  const qqnt_auto_sync_time = document.getElementById('s-qqnt-sync-time')?.value || '10:00';
+  const wechat_auto_sync_accounts = Array.from(document.querySelectorAll('.s-wechat-sync-account:checked')).map(el => el.value);
+  const saveWarnings = [];
+  if (wechat_auto_sync_enabled && wechat_auto_sync_accounts.length === 0) {
+    wechat_auto_sync_enabled = false;
+    saveWarnings.push('未选择微信同步账号，微信自动同步已关闭');
+  }
+  const sync = collectSyncSettings();
+  if (!validateSync(sync)) return;
+  const result = await api('save_settings', {
+    hotkey, quick_collect_hotkey, auto_play_gif: gif,
+    try_original_image: try_original,  // DeepSeek V4 Flash
+    copy_resize_mode: copy_mode,
+    grouping_mode,
+    auto_start, silent_start, system_notifications_enabled,
+    wechat_auto_sync_enabled, qqnt_auto_sync_time,
+    wechat_auto_sync_accounts,
+    ...sync
+  });
+  if (result?.ok === false && result.error === 'hotkey_conflict') {
+    await reloadPersistedHotkeys();
+    showHotkeyRegistrationError(result);
+    return;
+  }
+  showToast(saveWarnings.length ? '设置已保存：' + saveWarnings.join('；') : '设置已保存');
+}
+
+async function resetSettings() {
+  cancelHotkeyCapture();
+  const s = await api('reset_settings');
+  if (s?.ok === false && s.error === 'hotkey_conflict') {
+    await reloadPersistedHotkeys();
+    showHotkeyRegistrationError(s);
+    return;
+  }
+  if (s) {
+    const hk = document.getElementById('s-hotkey');
+    const qh = document.getElementById('s-quick-collect-hotkey');
+    const gif = document.getElementById('s-gif');
+    const as = document.getElementById('s-auto-start');
+    const ss = document.getElementById('s-silent-start');
+    const sn = document.getElementById('s-system-notifications');
+    if (hk) hk.value = s.hotkey;
+    if (qh) qh.value = s.quick_collect_hotkey || 'Ctrl+Alt+M';
+    if (gif) gif.checked = s.auto_play_gif !== false;
+    const to = document.getElementById('s-try-original');  // DeepSeek V4 Flash
+    if (to) to.checked = false;
+    const cm = document.getElementById('s-copy-mode');
+    if (cm) cm.value = String(s.copy_resize_mode ?? 1);
+    const gm = document.getElementById('s-grouping-mode');
+    if (gm) gm.value = s.grouping_mode === 'manual' ? 'manual' : 'auto';
+    if (as) as.checked = s.auto_start === true;
+    if (ss) ss.checked = s.silent_start === true;
+    if (sn) sn.checked = s.system_notifications_enabled !== false;
+    toggleSilentStart();
+    checkConnectivity();  // DeepSeek V4 Flash
+    const ff = document.getElementById('s-sync-fetch');
+    const sa = document.getElementById('s-sync-auto');
+    const st = document.getElementById('s-sync-type');
+    if (ff) ff.checked = false;
+    if (sa) sa.checked = false;
+    if (st) { st.value = ''; toggleSyncType(); }
+    document.getElementById('s-ftp-host').value = '';
+    document.getElementById('s-ftp-port').value = '21';
+    document.getElementById('s-ftp-user').value = '';
+    document.getElementById('s-ftp-pass').value = '';
+    document.getElementById('s-ftp-path').value = '/';
+    document.getElementById('s3-endpoint').value = '';
+    document.getElementById('s3-region').value = '';
+    document.getElementById('s3-bucket').value = '';
+    document.getElementById('s3-access-key').value = '';
+    document.getElementById('s3-secret-key').value = '';
+    document.getElementById('s3-path').value = '';
+    document.getElementById('r2-account-id').value = '';
+    document.getElementById('r2-access-key-id').value = '';
+    document.getElementById('r2-secret-access-key').value = '';
+    document.getElementById('r2-bucket').value = '';
+    document.getElementById('r2-path').value = '';
+    document.getElementById('wd-url').value = '';
+    document.getElementById('wd-user').value = '';
+    document.getElementById('wd-pass').value = '';
+    document.getElementById('wd-path').value = '';
+    const kr = document.getElementById('s-delete-remote');
+    const rl = document.getElementById('s-remove-local');
+    const hw = document.getElementById('s-hide-upload-warn');
+    if (kr) kr.checked = false;
+    if (rl) rl.checked = false;
+    if (hw) hw.checked = false;
+    const up = document.getElementById('s-show-up-progress');
+    const ud = document.getElementById('s-show-up-done');
+    const dp = document.getElementById('s-show-dl-progress');
+    const dd = document.getElementById('s-show-dl-done');
+    if (up) up.checked = true;
+    if (ud) ud.checked = true;
+    if (dp) dp.checked = true;
+    if (dd) dd.checked = true;
+    await refreshHiddenCollections();
+    showToast('已恢复默认设置');
+  }
+}
+
+async function testSync() {
+  const sync = collectSyncSettings();
+  if (!validateSync(sync)) return;
+  const btn = document.getElementById('btn-ftp-test');
+  const status = document.getElementById('s-sync-status');
+  btn.disabled = true; btn.textContent = '连接中...'; status.textContent = '';
+  await api('save_settings', sync);
+  const r = await api('sync_test');
+  btn.disabled = false; btn.textContent = '测试连接';
+  status.textContent = r === 'ok' ? '连接成功' : '连接失败: ' + r;
+}
+
+async function checkSyncStatus() {
+  const status = document.getElementById('s-sync-status');
+  status.textContent = '检查中...';
+  const r = await api('check_sync_status');
+  if (!r || !r.ok) {
+    status.textContent = '检查失败: ' + ((r && r.error) || '未知错误');
+    return;
+  }
+  if (r.synced) {
+    status.textContent = '本地云端已同步（本地 ' + r.local_count + ' 个，云端 ' + r.remote_count + ' 个）';
+    showToast('本地云端已同步');
+    return;
+  }
+  let msg = '本地共 ' + r.local_count + ' 个，云端共 ' + r.remote_count + ' 个';
+  if (r.local_extra > 0) msg += '，本地多余 ' + r.local_extra + ' 个';
+  if (r.local_missing > 0) msg += '，本地缺少 ' + r.local_missing + ' 个';
+  status.textContent = msg;
+  showToast('同步状态：' + msg);
+}
+
+let _orphanFiles = [];
+let _orphanBusy = false;
+
+function setOrphanBusy(busy) {
+  _orphanBusy = busy;
+  document.getElementById('btn-orphan-scan').disabled = busy;
+  document.getElementById('btn-orphan-delete').disabled = busy || !_orphanFiles.length;
+}
+
+async function scanOrphans() {
+  if (_orphanBusy) return;
+  const status = document.getElementById('s-orphan-status');
+  setOrphanBusy(true);
+  status.textContent = '扫描中...';
+  try {
+    const r = await api('get_remote_orphans', false);
+    if (!r || !r.ok) {
+      status.textContent = '扫描失败: ' + ((r && r.error) || '未知错误');
+      return;
+    }
+    _orphanFiles = r.orphans || [];
+    status.textContent = _orphanFiles.length
+      ? '发现 ' + _orphanFiles.length + ' 个孤儿文件'
+      : '无孤儿文件';
+  } finally {
+    setOrphanBusy(false);
+  }
+}
+
+async function deleteOrphans() {
+  if (_orphanBusy || !_orphanFiles.length) return;
+  const status = document.getElementById('s-orphan-status');
+  setOrphanBusy(true);
+  status.textContent = '删除中...';
+  try {
+    const r = await api('get_remote_orphans', true);
+    if (!r || !r.ok) {
+      status.textContent = '删除失败: ' + ((r && r.error) || '未知错误');
+      return;
+    }
+    status.textContent = '已删除 ' + r.removed + ' 个孤儿文件';
+    _orphanFiles = [];
+  } finally {
+    setOrphanBusy(false);
+  }
+}
+
+async function showUploadWarning() {
+  const sync = collectSyncSettings();
+  if (!sync.sync_delete_remote) return true;
+  if (sync.sync_hide_upload_warning) return true;
+  return new Promise(resolve => {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:200;animation:fadeIn .15s';
+    overlay.onclick = (e) => { if (e.target === overlay) { overlay.remove(); resolve(false); } };
+    const box = document.createElement('div');
+    box.style.cssText = 'background:var(--surface);border-radius:var(--radius-lg);padding:24px 28px;width:380px;border:1px solid var(--border);box-shadow:var(--shadow-lg)';
+    box.innerHTML = '<div style="margin-bottom:14px"><h2 style="font-size:15px;font-weight:600;color:var(--fg);margin-bottom:8px">上传确认</h2>'
+      + '<p style="font-size:13px;color:var(--fg-secondary);line-height:1.6">上传会将本地的完整状态同步到远端，包括新增、更新和删除操作。远程文件将被覆盖，建议先下载备份。</p></div>'
+      + '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--muted);margin-bottom:16px;user-select:none">'
+      + '<input id="supload-warn-hide" type="checkbox" style="width:15px;height:15px;accent-color:var(--accent);cursor:pointer">不再提醒</label>'
+      + '<div style="display:flex;gap:8px;justify-content:flex-end">'
+      + '<button id="supload-modal-cancel" class="btn btn-secondary">取消</button>'
+      + '<button id="supload-modal-confirm" class="btn btn-primary">继续上传</button></div>';
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+    document.getElementById('supload-modal-confirm').focus();
+    const cleanup = () => { overlay.remove(); };
+    document.getElementById('supload-modal-confirm').onclick = async () => {
+      const hide = document.getElementById('supload-warn-hide').checked;
+      if (hide) await api('save_settings', { sync_hide_upload_warning: true });
+      cleanup(); resolve(true);
+    };
+    document.getElementById('supload-modal-cancel').onclick = () => { cleanup(); resolve(false); };
+    overlay.onkeydown = (e) => { if (e.key === 'Escape') { cleanup(); resolve(false); } };
+  });
+}
+
+let syncPollTimer = null;
+let syncBg = false;
+
+function hideSyncProgress() {
+  syncBg = true;
+  document.getElementById('sync-progress-overlay').style.display = 'none';
+  if (syncPollTimer) { clearInterval(syncPollTimer); syncPollTimer = null; }
+}
+
+function hideSyncDone() {
+  document.getElementById('sync-done-overlay').style.display = 'none';
+  location.reload();
+}
+
+async function cancelSync() {
+  const button = document.getElementById('sync-progress-cancel-btn');
+  button.disabled = true;
+  button.textContent = '正在取消...';
+  const result = await api('cancel_sync');
+  if (result && result.requested) {
+    document.getElementById('sync-progress-title').textContent = '正在取消';
+    document.getElementById('sync-progress-file').textContent = '正在结束当前传输...';
+  }
+}
+
+function formatSpeed(bytesPerSec) {
+  if (bytesPerSec >= 1048576) return (bytesPerSec / 1048576).toFixed(1) + ' MB/s';
+  if (bytesPerSec >= 1024) return (bytesPerSec / 1024).toFixed(1) + ' KB/s';
+  return bytesPerSec.toFixed(0) + ' B/s';
+}
+
+async function doSyncWithProgress(method, title, progressSetting, doneSetting, btnId, statusId) {
+  const sync = collectSyncSettings();
+  if (!validateSync(sync)) return;
+  const warnOk = await showUploadWarning();
+  if (!warnOk) return;
+  await api('save_settings', sync);
+
+  // 检查设置
+  const showProgress = document.getElementById(progressSetting)?.checked !== false;
+  const showDone = document.getElementById(doneSetting)?.checked !== false;
+
+  const btn = document.getElementById(btnId);
+  const status = document.getElementById(statusId);
+  btn.disabled = true;
+  const origText = btn.textContent;
+  btn.textContent = '同步中...';
+  status.textContent = '';
+
+  syncBg = false;
+
+  if (showProgress) {
+    document.getElementById('sync-progress-title').textContent = title;
+    document.getElementById('sync-progress-file').textContent = '准备中...';
+    document.getElementById('sync-progress-bar').style.width = '0%';
+    document.getElementById('sync-progress-pct').textContent = '0%';
+    document.getElementById('sync-progress-speed').textContent = '';
+    const cancelButton = document.getElementById('sync-progress-cancel-btn');
+    cancelButton.disabled = false;
+    cancelButton.textContent = '取消任务';
+    document.getElementById('sync-progress-overlay').style.display = 'flex';
+
+    syncPollTimer = setInterval(async () => {
+      const s = await api('get_sync_progress');
+      if (!s || s.status === 'idle') return;
+      if (s.status === 'cancelling') {
+        document.getElementById('sync-progress-title').textContent = '正在取消';
+      }
+      document.getElementById('sync-progress-file').textContent = s.current_file || '';
+      document.getElementById('sync-progress-bar').style.width = (s.progress || 0) + '%';
+      document.getElementById('sync-progress-pct').textContent = (s.progress || 0) + '%';
+      if (s.speed) {
+        document.getElementById('sync-progress-speed').textContent = formatSpeed(s.speed);
+      }
+    }, 300);
+  }
+
+  const r = await api(method);
+  btn.disabled = false;
+  btn.textContent = origText;
+
+  if (syncPollTimer) { clearInterval(syncPollTimer); syncPollTimer = null; }
+
+  if (showProgress && !syncBg) {
+    document.getElementById('sync-progress-overlay').style.display = 'none';
+  }
+
+  if (r && r.cancelled) {
+    const completed = (r.uploaded || r.downloaded || 0) + (r.skipped || 0);
+    status.textContent = '已取消，已完成 ' + completed + ' 个';
+  } else if (r && r.ok) {
+    const uploaded = r.uploaded || r.downloaded || 0;
+    const skipped = r.skipped || 0;
+    const errors = r.errors || 0;
+    status.textContent = '完成: 成功 ' + uploaded + ', 跳过 ' + skipped + ', 错误 ' + errors;
+
+    if (showDone) {
+      document.getElementById('sync-done-title').textContent = title + '完成';
+      document.getElementById('sync-done-detail').textContent = '成功 ' + uploaded + ' 个';
+      document.getElementById('sync-done-overlay').style.display = 'flex';
+    }
+  } else {
+    let msg = '失败: ' + ((r && r.error) || '未知错误');
+    const ff = (r && r.failed_files) || [];
+    if (ff.length) {
+      const errors = ff.filter(f => f.status !== 'unknown');
+      const unknowns = ff.filter(f => f.status === 'unknown');
+      const parts = [];
+      if (errors.length) {
+        const names = errors.slice(0, 5).map(f => f.filename || '?').join(', ');
+        parts.push('失败 ' + errors.length + ' 个: ' + names);
+      }
+      if (unknowns.length) {
+        parts.push(unknowns.length + ' 个删除结果不确定，将在下次同步时复核');
+      }
+      msg += '（' + parts.join('；') + '）';
+    }
+    status.textContent = msg;
+  }
+
+  // 刷新主窗口
+  try { pywebview.api.refresh_memes?.(); } catch(_) {}
+  try { pywebview.api.refresh_tags?.(); } catch(_) {}
+  try { pywebview.api.refresh_collections?.(); } catch(_) {}
+}
+
+async function syncPush() {
+  await doSyncWithProgress('sync_push', '上传中...', 's-show-up-progress', 's-show-up-done', 'btn-sync-push', 's-sync-status');
+}
+
+async function syncPull() {
+  await doSyncWithProgress('sync_pull', '下载中...', 's-show-dl-progress', 's-show-dl-done', 'btn-sync-pull', 's-sync-status');
+}
+
+/* QQ Import */
+let qqPollTimer = null;
+
+function showQQOverlay() {
+  document.getElementById('qq-import-overlay').style.display = 'flex';
+  document.getElementById('btn-qq-save').style.display = 'none';
+  document.getElementById('qq-import-error').style.display = 'none';
+  document.getElementById('qq-import-title').textContent = '正在导入...';
+}
+
+function closeQQOverlay() {
+  document.getElementById('qq-import-overlay').style.display = 'none';
+  if (qqPollTimer) { clearInterval(qqPollTimer); qqPollTimer = null; }
+  api('cancel_qq_import');
+}
+
+async function startQQImport() {
+  const btn = document.getElementById('btn-qq-import');
+  const status = document.getElementById('qq-status');
+  btn.disabled = true; status.textContent = ''; status.className = '';
+
+  const r = await api('start_qq_import');
+  if (!r || !r.ok) {
+    btn.disabled = false;
+    status.textContent = '启动失败';
+    status.className = 'error';
+    return;
+  }
+
+  showQQOverlay();
+
+  qqPollTimer = setInterval(async () => {
+    const s = await api('get_qq_import_progress');
+    if (!s) return;
+
+    const pct = s.progress || 0;
+    document.getElementById('qq-import-bar').style.width = pct + '%';
+    document.getElementById('qq-import-pct').textContent = pct + '%';
+    document.getElementById('qq-import-msg').textContent = s.message || '';
+
+    if (s.status === 'downloading_adb') {
+      document.getElementById('qq-import-title').textContent = '正在下载 ADB...';
+      document.getElementById('btn-qq-help').style.display = 'none';
+      if (s.dl_progress > 0) {
+        document.getElementById('qq-import-pct').textContent = '下载中 ' + s.dl_progress + '%';
+      }
+    } else if (s.status === 'starting_adb') {
+      document.getElementById('qq-import-title').textContent = '正在启动 ADB...';
+      document.getElementById('btn-qq-help').style.display = 'none';
+    } else if (s.status === 'waiting_device') {
+      document.getElementById('qq-import-title').textContent = '等待设备连接';
+      document.getElementById('btn-qq-help').style.display = '';
+    } else if (s.status === 'pulling') {
+      document.getElementById('btn-qq-help').style.display = 'none';
+      document.getElementById('qq-import-title').textContent = '正在拉取文件...';
+    } else if (s.status === 'processing') {
+      document.getElementById('qq-import-title').textContent = '正在处理文件...';
+      document.getElementById('btn-qq-help').style.display = 'none';
+    } else if (s.status === 'done') {
+      document.getElementById('btn-qq-help').style.display = 'none';
+      document.getElementById('qq-import-title').textContent = '导入完成';
+      document.getElementById('qq-import-msg').textContent = '共导出 ' + pct + ' 个文件';
+      document.getElementById('btn-qq-save').style.display = '';
+      if (qqPollTimer) { clearInterval(qqPollTimer); qqPollTimer = null; }
+    } else if (s.status === 'error') {
+      document.getElementById('btn-qq-help').style.display = 'none';
+      if (qqPollTimer) { clearInterval(qqPollTimer); qqPollTimer = null; }
+      document.getElementById('qq-import-title').textContent = '导入失败';
+      document.getElementById('qq-import-error').style.display = '';
+      document.getElementById('qq-import-error').textContent = s.error || '未知错误';
+      const el = document.getElementById('qq-status');
+      el.textContent = '导入失败: ' + (s.error || '');
+      el.className = 'error';
+    }
+  }, 300);
+
+  btn.disabled = false;
+}
+
+function openADBHelp() {
+  api('open_adb_help');
+}
+
+async function saveQQZip() {
+  const btn = document.getElementById('btn-qq-save');
+  const errDiv = document.getElementById('qq-import-error');
+  errDiv.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = '保存中...';
+  const r = await api('save_qq_zip');
+  btn.disabled = false;
+  btn.textContent = '选择保存位置';
+  if (r && r.ok) {
+    document.getElementById('btn-qq-save').style.display = 'none';
+    document.getElementById('qq-import-title').textContent = '导入完成';
+    document.getElementById('qq-import-msg').textContent = 'ZIP 已保存到: ' + (r.path || '');
+    document.getElementById('qq-import-pct').textContent = '';
+    document.getElementById('qq-import-bar').style.display = 'none';
+    document.getElementById('qq-after-save').style.display = '';
+    const el = document.getElementById('qq-status');
+    el.textContent = '已保存到: ' + (r.path || '');
+    el.className = '';
+  } else {
+    errDiv.style.display = '';
+    errDiv.textContent = (r && r.error) || '保存失败';
+  }
+}
+
+async function startImportFromZip() {
+  const btn = document.getElementById('btn-qq-import-files');
+  btn.disabled = true;
+  btn.textContent = '导入中...';
+  const r = await api('import_memes');
+  btn.disabled = false;
+  btn.textContent = '选择文件导入';
+  if (r) {
+    closeQQOverlay();
+    showToast('导入完成');
+  }
+}
+
+/* QQNT 提取向导 */
+let qqntPollTimer = null;
+let qqnt = { step: 1, env: null, accounts: [], qq: '' };
+
+function qqntGo(step) {
+  qqnt.step = step;
+  for (let i = 1; i <= 4; i++) {
+    document.getElementById('qqnt-step-' + i).style.display = (i === step) ? '' : 'none';
+  }
+  document.getElementById('qqnt-prev').style.display = (step === 2) ? '' : 'none';
+  const nextBtn = document.getElementById('qqnt-next');
+  if (step === 1) { nextBtn.style.display = ''; nextBtn.textContent = '下一步'; }
+  else if (step === 2) { nextBtn.style.display = ''; nextBtn.textContent = '开始导入'; }
+  else nextBtn.style.display = 'none';
+}
+
+function qqntShow() {
+  document.getElementById('qqnt-overlay').style.display = 'flex';
+  document.getElementById('qqnt-error').style.display = 'none';
+}
+
+function qqntClose() {
+  document.getElementById('qqnt-overlay').style.display = 'none';
+  if (qqntPollTimer) { clearInterval(qqntPollTimer); qqntPollTimer = null; }
+  api('qqnt_cancel');
+}
+
+function qqntPrev() {
+  if (qqnt.step === 2) qqntGo(1);
+}
+
+async function qqntNext() {
+  if (qqnt.step === 1) {
+    if (!qqnt.qq) { showToast('请先选择一个账号'); return; }
+    document.getElementById('qqnt-target-collection').textContent = 'QQ收藏 - ' + qqnt.qq;
+    qqntGo(2);
+  } else if (qqnt.step === 2) {
+    qqntStartImport();
+  }
+}
+
+async function startQQNTWizard() {
+  const btn = document.getElementById('btn-qqnt-start');
+  btn.disabled = true;
+  qqntShow();
+  qqntGo(1);
+  const refresh = await api('qqnt_refresh');
+  const st = await api('qqnt_check_env');
+  qqntRenderEnv(st);
+  if (refresh && refresh.status !== 'completed') {
+    const note = document.getElementById('qqnt-status');
+    if (note) note.textContent = 'QQ 自动刷新未完成（' + refresh.status + '）。本次只能手动导入当前缓存，不代表完整同步。';
+  }
+  btn.disabled = false;
+}
+
+function qqntRenderEnv(st) {
+  qqnt.env = st;
+  qqnt.accounts = (st && st.accounts) ? st.accounts : [];
+  qqnt.qq = '';
+  const msg = document.getElementById('qqnt-env-msg');
+  const accBox = document.getElementById('qqnt-accounts');
+  const actions = document.getElementById('qqnt-env-actions');
+  const actionsMsg = document.getElementById('qqnt-env-actions-msg');
+  accBox.innerHTML = '';
+  actions.style.display = 'none';
+  document.getElementById('qqnt-next').disabled = true;
+
+  if (!st || !st.ok) {
+    msg.textContent = '未能定位 QQ 用户数据';
+    actions.style.display = '';
+    const err = st && st.error;
+    if (err === 'config') actionsMsg.textContent = '未找到配置文件或无法读取，请手动选择：';
+    else if (err === 'path_missing') actionsMsg.textContent = '用户数据目录不存在（可能已迁移或更换路径），请手动选择：';
+    else actionsMsg.textContent = '无法检测 QQ 环境，请手动选择：';
+    return;
+  }
+  if (qqnt.accounts.length === 0) {
+    msg.textContent = '未找到已加载表情的账号';
+    accBox.innerHTML = '<div style="font-size:12px;color:var(--muted);line-height:1.6">请先在电脑版 QQ 中打开「收藏表情」，将表情全部加载（滑到底），再返回此处重试。</div>';
+    return;
+  }
+  msg.textContent = '请选择要导入的账号：';
+  document.getElementById('qqnt-next').disabled = false;
+  qqnt.accounts.forEach((a, idx) => {
+    const label = document.createElement('label');
+    label.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:6px;cursor:pointer;background:var(--card)';
+    const name = a.qq;
+    label.innerHTML = '<input type="radio" name="qqnt-account" style="width:15px;height:15px;accent-color:var(--accent)">'
+      + '<span style="font-size:13px;color:var(--fg)">' + name + '</span>'
+      + '<span style="margin-left:auto;font-size:11px;color:var(--muted)">' + a.count + ' 个可导入</span>';
+    const radio = label.querySelector('input');
+    radio.checked = (idx === 0);
+    radio.onchange = () => { qqnt.qq = a.qq; };
+    accBox.appendChild(label);
+  });
+  qqnt.qq = qqnt.accounts[0].qq;
+}
+
+async function qqntPickIni() {
+  const r = await api('qqnt_pick_ini');
+  if (r && !r.cancelled) qqntRenderEnv(r);
+}
+
+async function qqntPickUserdata() {
+  const r = await api('qqnt_pick_userdata');
+  if (r && !r.cancelled) qqntRenderEnv(r);
+}
+
+async function qqntStartImport() {
+  document.getElementById('qqnt-progress-bar').style.width = '0%';
+  document.getElementById('qqnt-progress-pct').textContent = '0%';
+  document.getElementById('qqnt-progress-title').textContent = '正在导入...';
+  document.getElementById('qqnt-progress-msg').textContent = '准备中';
+  document.getElementById('qqnt-progress-log').textContent = '';
+  document.getElementById('qqnt-stat-imported').textContent = '0';
+  document.getElementById('qqnt-stat-duplicates').textContent = '0';
+  document.getElementById('qqnt-stat-unrecognized').textContent = '0';
+  document.getElementById('qqnt-stat-failed').textContent = '0';
+  document.getElementById('qqnt-error').style.display = 'none';
+  qqntGo(3);
+  const r = await api('qqnt_start', qqnt.qq);
+  if (!r || !r.ok) {
+    document.getElementById('qqnt-error').style.display = '';
+    document.getElementById('qqnt-error').textContent = r.error || '启动失败';
+    return;
+  }
+  qqntPollTimer = setInterval(async () => {
+    const s = await api('qqnt_get_progress');
+    if (!s) return;
+    document.getElementById('qqnt-progress-bar').style.width = (s.progress || 0) + '%';
+    document.getElementById('qqnt-progress-pct').textContent = (s.progress || 0) + '%';
+    document.getElementById('qqnt-progress-msg').textContent = s.message || '';
+    document.getElementById('qqnt-stat-imported').textContent = s.imported || 0;
+    document.getElementById('qqnt-stat-duplicates').textContent = s.duplicates || 0;
+    document.getElementById('qqnt-stat-unrecognized').textContent = s.unrecognized || 0;
+    document.getElementById('qqnt-stat-failed').textContent = s.failed || 0;
+    if (s.log) {
+      const logEl = document.getElementById('qqnt-progress-log');
+      logEl.textContent = s.log.join('\n');
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+    if (s.status === 'done') {
+      if (qqntPollTimer) { clearInterval(qqntPollTimer); qqntPollTimer = null; }
+      qqntRenderDone(s.result);
+    } else if (s.status === 'cancelled') {
+      if (qqntPollTimer) { clearInterval(qqntPollTimer); qqntPollTimer = null; }
+      qqntRenderDone(s.result, true);
+    } else if (s.status === 'error') {
+      if (qqntPollTimer) { clearInterval(qqntPollTimer); qqntPollTimer = null; }
+      document.getElementById('qqnt-progress-title').textContent = '导入失败';
+      document.getElementById('qqnt-error').style.display = '';
+      document.getElementById('qqnt-error').textContent = s.error || '未知错误';
+    }
+  }, 300);
+}
+
+function qqntRenderDone(res, cancelled) {
+  qqntGo(4);
+  document.getElementById('qqnt-done-title').textContent = cancelled ? '已取消' : '导入完成';
+  const detail = document.getElementById('qqnt-done-detail');
+  if (!res) { detail.textContent = '已取消或无结果'; return; }
+  let txt = '处理 ' + res.processed + ' / ' + res.total + ' 个，新增 ' + res.imported + ' 个';
+  if (res.duplicates > 0) txt += '，重复 ' + res.duplicates + ' 个';
+  if (res.failed > 0) txt += '，失败 ' + res.failed + ' 个';
+  if (res.unrecognized > 0) txt += '，未识别 ' + res.unrecognized + ' 个';
+  detail.innerHTML = txt + '<br>目标分组：' + (res.collection || '');
+}
+
+async function loadWeChatSyncAccounts(selected) {
+  const box = document.getElementById('s-wechat-sync-accounts');
+  if (!box) return;
+  const result = await getWeChatSources();
+  const sources = result.sources || [];
+  if (!sources.length) {
+    box.textContent = '未检测到可同步的微信账号';
+    return;
+  }
+  const chosen = new Set((selected || []).map(String));
+  box.innerHTML = '';
+  sources.forEach(source => {
+    const account = source.account || {};
+    const listed = source.listed || {};
+    const complete = canSyncWeChatSource(source);
+    const input = document.createElement('input');
+    input.className = 's-wechat-sync-account';
+    input.type = 'checkbox';
+    input.value = account.path || '';
+    input.disabled = !complete;
+    input.checked = complete && chosen.has(String(account.path));
+    const label = document.createElement('label');
+    label.className = 'check-row';
+    const name = account.id || account.name || account.path || '微信账号';
+    const suffix = complete ? ((listed.files || []).length + ' 个') : '当前不可用';
+    label.appendChild(input);
+    label.appendChild(document.createTextNode('微信 ' + name + '（' + suffix + '）'));
+    box.appendChild(label);
+  });
+}
+
+async function refreshFavoriteSourceCounts() {
+  const wechat = Array.from(document.querySelectorAll('.s-wechat-sync-account:checked')).map(el => el.value);
+  await loadWeChatSyncAccounts(wechat);
+}
+
+async function favoritesSyncNow() {
+  const wechat = Array.from(document.querySelectorAll('.s-wechat-sync-account:checked')).map(el => el.value);
+  if (!wechat.length) {
+    showToast('请至少选择一个微信同步账号');
+    return;
+  }
+  const button = document.getElementById('btn-favorites-sync-now');
+  const status = document.getElementById('favorites-sync-status');
+  button.disabled = true;
+  const results = [];
+  try {
+    await api('save_settings', {
+      wechat_auto_sync_accounts: wechat
+    });
+    for (const accountPath of wechat) {
+      status.textContent = '正在同步微信...';
+      const synced = await api('sync_wechat_stickers', accountPath);
+      const accountInput = Array.from(document.querySelectorAll('.s-wechat-sync-account')).find(el => el.value === accountPath);
+      const account = accountInput?.parentElement?.textContent || '微信账号';
+      if (synced && (synced.status === 'synced' || synced.status === 'partial')) {
+        let syncText = account.trim() + ': 新增 ' + (synced.imported || 0);
+        if ((synced.duplicates || 0) > 0) syncText += '，重复 ' + synced.duplicates;
+        if ((synced.failed || 0) > 0) syncText += '，失败 ' + synced.failed;
+        results.push(syncText);
+      } else {
+        results.push(account.trim() + ': ' + ((synced && synced.reason) || '未完成'));
+      }
+    }
+    await refreshFavoriteSourceCounts();
+    status.textContent = results.join('；');
+  } catch (error) {
+    status.textContent = '同步失败: ' + error;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function qqntFinish() {
+  qqntClose();
+  closeSettings();
+}
+
+/* Toast */
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+/* Window Drag */
+let dragState = null;
+const titlebar = document.getElementById('titlebar');
+titlebar.addEventListener('mousedown', async (e) => {
+  if (e.button !== 0) return;
+  if (e.target.closest('.title-btn')) return;
+  const nativeDrag = await api('start_window_drag', e.button + 1, e.screenX, e.screenY);
+  if (nativeDrag) return;   // Linux：交给合成器拖动
+  dragState = { sx: e.screenX, sy: e.screenY };
+  e.preventDefault();
+});
+document.addEventListener('mousemove', (e) => {
+  if (!dragState) return;
+  const dx = e.screenX - dragState.sx, dy = e.screenY - dragState.sy;
+  if (dx !== 0 || dy !== 0) {
+    api('move_window', dx, dy);
+    dragState.sx = e.screenX; dragState.sy = e.screenY;
+  }
+});
+document.addEventListener('mouseup', () => { dragState = null; });
+
+/* Keyboard shortcuts */
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeSettings();
+  if (e.key === 'Enter' && e.ctrlKey) saveSettings();
+});
+
+/* Update check */
+async function checkUpdate() {
+  const btn = document.getElementById('btn-check-update');
+  const status = document.getElementById('s-update-status');
+  btn.disabled = true; btn.textContent = '检查中...'; status.textContent = '';
+  const r = await api('check_update');
+  btn.disabled = false; btn.textContent = '检查更新';
+  if (!r) { status.textContent = '检查失败'; return; }
+  document.getElementById('s-ver-current').textContent = '当前版本: ' + (r.current || '--');
+  if (r.error) { status.textContent = '检查失败: ' + r.error; return; }
+  if (!r.latest) { status.textContent = '暂无版本信息'; return; }
+  if (r.has_update) {
+    showUpdateDialog(r.current, r.latest, r.download_url);
+  } else {
+    status.textContent = '已是最新版本 (' + r.latest + ')';
+  }
+}
+
+function showUpdateDialog(current, latest, url) {
+  const overlay = document.createElement('div');
+  overlay.id = 'update-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:300;animation:fadeIn .15s';
+  overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+  const box = document.createElement('div');
+  box.style.cssText = 'background:var(--surface);border-radius:var(--radius-lg);padding:24px 28px;width:380px;border:1px solid var(--border);box-shadow:var(--shadow-lg)';
+  box.innerHTML = '<div style="margin-bottom:16px"><h2 style="font-size:15px;font-weight:600;color:var(--fg);margin-bottom:8px">发现新版本</h2>'
+    + '<p style="font-size:13px;color:var(--fg-secondary);line-height:1.6">当前版本: ' + current + '<br>最新版本: ' + latest + '</p></div>'
+    + '<div style="display:flex;flex-direction:column;gap:8px">'
+    + '<button id="upd-update" class="btn btn-primary" style="width:100%">更新</button>'
+    + '<div style="display:flex;gap:8px">'
+    + '<button id="upd-later" class="btn btn-secondary btn-flex">稍后提示</button>'
+    + '</div></div>';
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+  document.getElementById('upd-update').focus();
+
+   document.getElementById('upd-update').onclick = async () => {
+    const btn = document.getElementById('upd-update');
+    btn.disabled = true;
+    btn.textContent = '准备下载...';
+    const ok = await api('start_download', url);
+    if (!ok) { btn.disabled = false; btn.textContent = '更新'; return; }
+
+    // 替换按钮为进度条
+    const container = btn.parentNode;
+    container.innerHTML = '<div style="width:100%">'
+      + '<div style="font-size:12px;color:var(--fg-secondary);margin-bottom:4px;text-align:center" id="upd-progress-text">下载中 0%</div>'
+      + '<div style="width:100%;height:8px;background:var(--bg-secondary);border-radius:4px;overflow:hidden">'
+      + '<div id="upd-progress-bar" style="width:0%;height:100%;background:var(--accent);border-radius:4px;transition:width .3s"></div></div></div>';
+
+    const poll = setInterval(async () => {
+      const s = await api('get_download_progress');
+      if (!s) return;
+      const pct = s.progress || 0;
+      document.getElementById('upd-progress-bar').style.width = pct + '%';
+      if (s.status === 'downloading') {
+        document.getElementById('upd-progress-text').textContent = '下载中 ' + pct + '%';
+      } else if (s.status === 'done') {
+        clearInterval(poll);
+        document.getElementById('upd-progress-text').textContent = '下载完成，启动安装...';
+        const r = await api('run_downloaded_installer');
+        overlay.remove();
+        if (r) {
+          showToast('安装程序已启动，安装完成后将自动更新');
+        } else {
+          showToast('启动安装程序失败');
+        }
+      } else if (s.status === 'error') {
+        clearInterval(poll);
+        document.getElementById('upd-progress-text').textContent = '下载失败: ' + (s.error || '未知错误');
+        container.innerHTML += '<button id="upd-retry" class="btn btn-primary" style="width:100%;margin-top:8px">重试</button>';
+        document.getElementById('upd-retry').onclick = () => { overlay.remove(); showUpdateDialog(current, latest, url); };
+      }
+    }, 500);
+  };
+  document.getElementById('upd-later').onclick = () => { overlay.remove(); };
+  overlay.onkeydown = (e) => { if (e.key === 'Escape') overlay.remove(); };
+}
+
+async function checkUpdateBackground() {
+  const r = await api('check_update');
+  if (!r || !r.has_update) return;
+  const ignored = localStorage.getItem('update_ignored_' + r.latest);
+  if (ignored) return;
+  showUpdateDialog(r.current, r.latest, r.download_url);
+}
+
+/* Danger zone */
+let dangerTarget = null;
+
+function showDangerConfirm(target) {
+  dangerTarget = target;
+  const title = document.getElementById('danger-title');
+  const desc = document.getElementById('danger-desc');
+  if (target === 'local') {
+    title.textContent = '删除本地所有表情包';
+    desc.textContent = '将永久删除全部表情包文件、缩略图及元数据，此操作不可撤销。';
+  } else {
+    title.textContent = '删除云端所有表情包';
+    desc.textContent = '将永久删除远端服务器上的全部表情包文件，本地文件不受影响。';
+  }
+  document.getElementById('danger-overlay').style.display = 'flex';
+  document.getElementById('danger-input-1').value = '';
+  document.getElementById('danger-input-2').value = '';
+  document.getElementById('danger-confirm-btn').disabled = true;
+  document.getElementById('danger-input-1').focus();
+}
+
+function dangerCancel() {
+  document.getElementById('danger-overlay').style.display = 'none';
+  dangerTarget = null;
+}
+
+document.getElementById('danger-input-1').addEventListener('input', checkDangerMatch);
+document.getElementById('danger-input-2').addEventListener('input', checkDangerMatch);
+
+function checkDangerMatch() {
+  const v1 = document.getElementById('danger-input-1').value;
+  const v2 = document.getElementById('danger-input-2').value;
+  const match = v1 === 'confirm' && v2 === 'confirm';
+  document.getElementById('danger-confirm-btn').disabled = !match;
+}
+
+async function dangerExec() {
+  if (!dangerTarget) return;
+  const btn = document.getElementById('danger-confirm-btn');
+  btn.disabled = true;
+  btn.textContent = '执行中...';
+  const r = await api('delete_all_' + dangerTarget);
+  btn.textContent = '确认执行';
+  document.getElementById('danger-overlay').style.display = 'none';
+  dangerTarget = null;
+  if (r && r.ok) {
+    showToast('操作已完成');
+  } else {
+    showToast('操作失败: ' + ((r && r.error) || '未知错误'));
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.getElementById('danger-overlay').style.display === 'flex') {
+    dangerCancel();
+  }
+});
+
+/* Init */
+let initRetries = 0;
+async function initSettings() {
+  const s = await getSettings();
+  if (s) {
+    document.getElementById('s-hotkey')?.focus();
+    return;
+  }
+  // pywebview bridge not ready yet, retry
+  initRetries++;
+  if (initRetries < 20) {
+    setTimeout(initSettings, 200);
+  }
+}
+
+async function initVersion() {
+  const ver = await api('get_current_version');
+  const el = document.getElementById('s-ver-current');
+  if (el) el.textContent = '当前版本: ' + (ver || '--');
+}
+document.addEventListener('DOMContentLoaded', () => {
+  initSettings();
+  setTimeout(initVersion, 500);
+});
+</script>
+<script>
+async function getWeChatSource() {
+  const state = await api('inspect_wechat_environment', wechat.root || '');
+  const account = state && state.accounts && state.accounts[0];
+  if (!account) return { state: state, account: null, listed: null };
+  const listed = await api('list_wechat_stickers', account.path);
+  return { state: state, account: account, listed: listed };
+}
+async function getWeChatSources() {
+  const state = await api('inspect_wechat_environment', wechat.root || '');
+  const accounts = (state && state.accounts) || [];
+  const sources = await Promise.all(accounts.map(async account => ({
+    account: account,
+    listed: await api('list_wechat_stickers', account.path)
+  })));
+  return { state: state, sources: sources };
+}
+async function pickWeChatDirectory() {
+  const result = await api('pick_wechat_directory');
+  if (!result || !result.ok || !result.path) return;
+  wechat.root = result.path;
+  const loaded = await getWeChatSources();
+  wechat.state = loaded.state;
+  wechat.sources = loaded.sources;
+  renderWeChatAccounts();
+  describeWeChatSource(loaded.sources[0] || { state: loaded.state, account: null });
+}
+function canImportWeChatSource(source) {
+  return !!(source && source.account && source.listed &&
+    source.listed.status === 'supported');
+}
+function canSyncWeChatSource(source) {
+  return canImportWeChatSource(source) && source.listed.complete === true;
+}
+function describeWeChatSource(source) {
+  const output = document.getElementById('wechat-probe-status');
+  if (!output) return;
+  const state = source && source.state;
+  const listed = source && source.listed;
+  const count = state && state.accounts ? state.accounts.length : 0;
+  if (!state || !source.account) {
+    output.textContent = '\u5fae\u4fe1\u8868\u60c5\u8d44\u6e90\u672a\u627e\u5230';
+    return;
+  }
+  const supported = canImportWeChatSource(source);
+  const complete = canSyncWeChatSource(source);
+  output.textContent = '\u72b6\u6001: ' + (state.status || 'unknown') +
+    '，\u53d1\u73b0\u8d26\u53f7\u76ee\u5f55: ' + count +
+    '，\u53ef\u5bfc\u5165\u6587\u4ef6: ' + ((listed && listed.files) || []).length +
+    '（\u53ea\u8bfb\uff0c\u4e0d\u89e3\u5bc6\u3001\u4e0d\u4fee\u6539\u5fae\u4fe1\u6587\u4ef6\uff09';
+  if (supported && !complete) {
+    output.textContent += '，\u5f53\u524d\u4ec5\u53ef\u5bfc\u5165\u5df2\u6620\u5c04\u9879\u76ee\uff0c\u5b8c\u6574\u540c\u6b65\u6682\u4e0d\u53ef\u7528';
+  } else if (!supported) output.textContent += '，\u5f53\u524d\u8d44\u6e90\u65e0\u6cd5\u6620\u5c04';
+}
+function describeWeChatBlocked(source, action) {
+  const state = source && source.state;
+  const listed = source && source.listed;
+  const status = (listed && listed.status) || (state && state.status) || 'not_found';
+  let reason = '\u672a\u627e\u5230\u5fae\u4fe1\u6536\u85cf\u8868\u60c5\u6570\u636e';
+  if (status === 'encrypted_index') {
+    reason = '\u5fae\u4fe1\u6536\u85cf\u7d22\u5f15\u5df2\u52a0\u5bc6\uff0c\u5728\u4e0d\u89e3\u5bc6\u6570\u636e\u5e93\u7684\u5b89\u5168\u8fb9\u754c\u4e0b\u65e0\u6cd5\u5bfc\u5165';
+  } else if (status === 'version_unsupported') {
+    reason = '\u5f53\u524d\u5fae\u4fe1\u7248\u672c\u5c1a\u672a\u5efa\u7acb\u53ef\u9a8c\u8bc1\u7684\u6536\u85cf\u6620\u5c04';
+  } else if (status === 'resource_unmapped') {
+    reason = '\u5df2\u627e\u5230\u5fae\u4fe1\u8d26\u53f7\uff0c\u4f46\u6536\u85cf\u8bb0\u5f55\u65e0\u6cd5\u7a33\u5b9a\u6620\u5c04\u5230\u539f\u59cb\u8d44\u6e90';
+  }
+  const message = action + '\u5df2\u963b\u6b62\uff1a' + reason;
+  const output = document.getElementById('wechat-probe-status');
+  if (output) output.textContent = message;
+  return message;
+}
+async function inspectWeChatProbe() {
+  const button = document.getElementById('btn-wechat-probe');
+  if (button) button.disabled = true;
+  try {
+    const source = await getWeChatSource();
+    describeWeChatSource(source);
+  } catch (error) {
+    const output = document.getElementById('wechat-probe-status');
+    if (output) output.textContent = '\u5fae\u4fe1\u63a2\u9488\u5931\u8d25: ' + error;
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+let wechat = { step: 1, state: null, sources: [], selected: null, root: '' };
+function wechatGo(step) {
+  wechat.step = step;
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById('wechat-step-' + i);
+    if (el) el.style.display = (i === step) ? '' : 'none';
+  }
+  document.getElementById('wechat-prev').style.display = step === 2 ? '' : 'none';
+  const next = document.getElementById('wechat-next');
+  next.style.display = step < 3 ? '' : 'none';
+  if (step === 1) next.textContent = '下一步';
+  if (step === 2) next.textContent = '开始导入';
+}
+function wechatShow() {
+  document.getElementById('wechat-overlay').style.display = 'flex';
+  document.getElementById('wechat-error').style.display = 'none';
+}
+function wechatClose() {
+  document.getElementById('wechat-overlay').style.display = 'none';
+  const button = document.getElementById('btn-wechat-import');
+  if (button) button.disabled = false;
+}
+function wechatPrev() { if (wechat.step === 2) wechatGo(1); }
+function renderWeChatAccounts() {
+  const box = document.getElementById('wechat-accounts');
+  const msg = document.getElementById('wechat-env-msg');
+  const next = document.getElementById('wechat-next');
+  box.innerHTML = '';
+  next.disabled = true;
+  if (!wechat.sources.length) {
+    msg.textContent = '未检测到可导入的微信账号或收藏数据';
+    return;
+  }
+  msg.textContent = '请选择要导入的微信账号';
+  wechat.sources.forEach((source, index) => {
+    const account = source.account;
+    const listed = source.listed || {};
+    const label = document.createElement('label');
+    label.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:6px;cursor:pointer;background:var(--card)';
+    label.innerHTML = '<input type="radio" name="wechat-account" style="width:15px;height:15px;accent-color:var(--accent)">' +
+      '<span style="font-size:13px;color:var(--fg)">' + (account.id || account.name || '') + '</span>' +
+      '<span style="margin-left:auto;font-size:11px;color:var(--muted)">' + ((listed.files || []).length) + ' 个可导入</span>';
+    const radio = label.querySelector('input');
+    radio.checked = index === 0;
+    radio.onchange = () => { wechat.selected = source; next.disabled = !canImportWeChatSource(source); };
+    box.appendChild(label);
+  });
+  wechat.selected = wechat.sources[0];
+  next.disabled = !canImportWeChatSource(wechat.selected);
+}
+async function startWeChatWizard() {
+  const button = document.getElementById('btn-wechat-import');
+  if (button) button.disabled = true;
+  wechatShow();
+  wechatGo(1);
+  try {
+    const result = await getWeChatSources();
+    wechat.state = result.state;
+    wechat.sources = result.sources;
+    renderWeChatAccounts();
+  } catch (error) {
+    document.getElementById('wechat-env-msg').textContent = '微信环境检测失败: ' + error;
+  }
+}
+async function wechatNext() {
+  if (wechat.step === 1) {
+    if (!wechat.selected || !canImportWeChatSource(wechat.selected)) {
+      showToast(describeWeChatBlocked(wechat.selected, '微信导入'));
+      return;
+    }
+    const account = wechat.selected.account.id || wechat.selected.account.name || '';
+    document.getElementById('wechat-target-account').textContent = account;
+    document.getElementById('wechat-target-collection').textContent = '微信收藏 - ' + account;
+    wechatGo(2);
+    return;
+  }
+  if (wechat.step === 2) {
+    wechatGo(3);
+    const result = await api('import_wechat_stickers', wechat.selected.account.path);
+    if (!result || (result.status !== 'imported' && result.status !== 'supported')) {
+      document.getElementById('wechat-error').style.display = '';
+      document.getElementById('wechat-error').textContent = (result && result.reason) || '微信导入失败';
+      return;
+    }
+    const detail = document.getElementById('wechat-done-detail');
+    if (result.committed === false || result.status === 'rolled_back') {
+      document.getElementById('wechat-progress-title').textContent = '导入未生效';
+      detail.textContent = '本次导入已回滚，新增内容未写入本地。失败 ' + (result.failed || 0) + ' 个';
+      wechatGo(4);
+      await refreshFavoriteSourceCounts();
+      return;
+    }
+    detail.textContent = '处理 ' + (result.total || 0) + ' 个，新增 ' + (result.imported || 0) +
+      ' 个，重复 ' + (result.duplicates || 0) + ' 个，失败 ' + (result.failed || 0) +
+      ' 个。目标分组：微信收藏 - ' + (wechat.selected.account.id || wechat.selected.account.name || '');
+    document.getElementById('wechat-progress-bar').style.width = '100%';
+    document.getElementById('wechat-progress-title').textContent = '导入完成';
+    wechatGo(4);
+    await refreshFavoriteSourceCounts();
+  }
+}
+function wechatFinish() {
+  wechatClose();
+  closeSettings();
+}
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(inspectWeChatProbe, 700);
+});
+</script>
+</body>
+</html>

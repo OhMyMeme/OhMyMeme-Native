@@ -1,0 +1,5 @@
+#define MyAppName "@OHMYMEME_DISPLAY_NAME@"
+#define MyAppVersion "@OHMYMEME_PRODUCT_VERSION@"
+#define MyAppFileVersion "@OHMYMEME_FILE_VERSION_DOTS@"
+#define MyAppPublisher "@OHMYMEME_PUBLISHER@"
+#define MyAppId "@OHMYMEME_INNO_APP_ID@"

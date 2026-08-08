@@ -1,0 +1,52 @@
+[
+  {
+    "path": "resources/icons/icon.ico",
+    "size": 6039,
+    "sha256": "7DC9F20F55A6DD700873549163D977A73D1091ADD492D6B41E5978A42D5B54A6"
+  },
+  {
+    "path": "resources/icons/icon.png",
+    "size": 7662,
+    "sha256": "7C74251BB319E6DA42E4BADB88D813EC85D33DD1E7F1C09C5EE16D421220B62C"
+  },
+  {
+    "path": "resources/webui/index.html",
+    "size": 60364,
+    "sha256": "B43011AAAAE987CD90D464BECAA53D007DD2B1A3BF45078615D409DE6BAE830B"
+  },
+  {
+    "path": "resources/webui/settings.html",
+    "size": 77600,
+    "sha256": "F8CACDFE767651880ABCBB12EEF85A0E6E4B2F61B2ED2FD22B7F4FCC864FDC06"
+  },
+  {
+    "path": "contracts/python-reference/config.py",
+    "size": 8100,
+    "sha256": "E4B88633A4C6280023974B463F5252C0B1F69562E724B5C3BE4030FD84643B72"
+  },
+  {
+    "path": "contracts/python-reference/crypto_util.py",
+    "size": 3090,
+    "sha256": "723403E03FEB86782A6C31C152A7D43FAD45125EE3E38B90DDC249BD88D4CC7D"
+  },
+  {
+    "path": "contracts/python-reference/database.py",
+    "size": 22360,
+    "sha256": "CE9BF4B143595BC0AC8F5A19ED96B2F1F23654270C0B9FBA496D0BA1CF0A783D"
+  },
+  {
+    "path": "contracts/python-reference/gif_stego.py",
+    "size": 16240,
+    "sha256": "52604B739D1FA42D4636EE78319A9DB1BE260773EAB60F68CDDFD6CD1C4787E8"
+  },
+  {
+    "path": "contracts/python-reference/manifest.py",
+    "size": 3562,
+    "sha256": "4B4A05BE39B31373886D9A4ECAE3AF093C92E46E8D0703DD7A879280F0F3582B"
+  },
+  {
+    "path": "contracts/python-reference/webui.py",
+    "size": 88222,
+    "sha256": "9F939534E4AB18E5E1E96BF7788ECD04B7F51A87E2EF870A0D20722C8B1D45E4"
+  }
+]

@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "memes": [
+    {
+      "filename": "c.webp",
+      "name": "Gamma",
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "file_size": 140,
+      "mtime": "1700000000"
+    },
+    {
+      "filename": "a.png",
+      "name": "Alpha",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "file_size": 77,
+      "mtime": "1700000000"
+    },
+    {
+      "filename": "b.gif",
+      "name": "Beta",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "file_size": 111,
+      "mtime": "1700000000"
+    }
+  ],
+  "collections": [
+    {
+      "name": "Examples",
+      "filenames": [
+        "a.png"
+      ],
+      "children": [
+        {
+          "name": "Animated",
+          "filenames": [
+            "c.webp",
+            "b.gif"
+          ]
+        }
+      ]
+    }
+  ]
+}

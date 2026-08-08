@@ -1,0 +1,15 @@
+{
+  "name": "ohmymeme-native",
+  "version-string": "0.1.0-alpha.1",
+  "builtin-baseline": "f1d4bbc72f183441403ba5107cb19d75a5abc2a2",
+  "dependencies": [
+    "nlohmann-json",
+    "openssl",
+    "sqlite3",
+    "libwebp",
+    "liblzma",
+    "curl",
+    "pugixml",
+    "minizip-ng"
+  ]
+}

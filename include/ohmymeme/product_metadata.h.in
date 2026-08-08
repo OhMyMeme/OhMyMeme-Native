@@ -1,0 +1,15 @@
+#pragma once
+
+#include <string_view>
+
+namespace ohmymeme::product {
+
+inline constexpr std::string_view display_name = "@OHMYMEME_DISPLAY_NAME@";
+inline constexpr std::string_view internal_name = "@OHMYMEME_INTERNAL_NAME@";
+inline constexpr std::string_view version = "@OHMYMEME_PRODUCT_VERSION@";
+inline constexpr std::string_view installer_app_id =
+    "@OHMYMEME_INSTALLER_APP_ID@";
+inline constexpr std::string_view update_publisher =
+    "@OHMYMEME_UPDATE_PUBLISHER@";
+
+}  // namespace ohmymeme::product
