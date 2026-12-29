@@ -192,6 +192,14 @@ int main() {
                 std::vector<long long>{animated_second, animated_first}) {
             return 19;
         }
+        if (ids(system_database.search("", {}, std::nullopt, false, false,
+                                       0, -1)) !=
+                std::vector<long long>{static_second, static_first} ||
+            ids(system_database.search("", {}, std::nullopt, false, true,
+                                       0, -1)) !=
+                std::vector<long long>{animated_second, animated_first}) {
+            return 22;
+        }
 
         const auto appended_static = system_database.add_meme(
             "static-c.png", "system-e", 2, 2, 20, "image/png", "Static C",

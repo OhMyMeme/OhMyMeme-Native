@@ -109,6 +109,19 @@ set(WEBVIEW2_SDK_ROOT
     CACHE PATH "Path to the hash-locked WebView2 SDK"
 )
 
+set(ONNXRUNTIME_ROOT
+    "${CMAKE_SOURCE_DIR}/.deps/onnxruntime-1.26.0"
+    CACHE PATH "Path to the hash-locked ONNX Runtime package"
+)
+set(ONNXRUNTIME_GENAI_ROOT
+    "${CMAKE_SOURCE_DIR}/.deps/onnxruntime-genai-0.15.2"
+    CACHE PATH "Path to the hash-locked ONNX Runtime GenAI package"
+)
+set(CUDA_RUNTIME_ROOT
+    "${CMAKE_SOURCE_DIR}/.deps/cuda-runtime-12.8"
+    CACHE PATH "Path to the hash-locked CUDA and cuDNN runtime"
+)
+
 if(WIN32)
     set(WEBVIEW2_INCLUDE_DIR "${WEBVIEW2_SDK_ROOT}/build/native/include")
     set(WEBVIEW2_STATIC_LIBRARY
@@ -126,6 +139,90 @@ if(WIN32)
         INTERFACE_INCLUDE_DIRECTORIES "${WEBVIEW2_INCLUDE_DIR}"
         INTERFACE_LINK_LIBRARIES version
     )
+
+    set(ONNXRUNTIME_INCLUDE_DIR "${ONNXRUNTIME_ROOT}/include")
+    set(ONNXRUNTIME_IMPORT_LIBRARY
+        "${ONNXRUNTIME_ROOT}/lib/onnxruntime.lib"
+    )
+    set(ONNXRUNTIME_RUNTIME "${ONNXRUNTIME_ROOT}/bin/onnxruntime.dll")
+    set(ONNXRUNTIME_PROVIDERS_RUNTIME
+        "${ONNXRUNTIME_ROOT}/bin/onnxruntime_providers_shared.dll"
+    )
+    set(ONNXRUNTIME_CUDA_PROVIDER_RUNTIME
+        "${ONNXRUNTIME_ROOT}/bin/onnxruntime_providers_cuda.dll")
+    if(NOT EXISTS "${ONNXRUNTIME_INCLUDE_DIR}/onnxruntime_cxx_api.h" OR
+       NOT EXISTS "${ONNXRUNTIME_IMPORT_LIBRARY}" OR
+       NOT EXISTS "${ONNXRUNTIME_RUNTIME}" OR
+       NOT EXISTS "${ONNXRUNTIME_PROVIDERS_RUNTIME}" OR
+       NOT EXISTS "${ONNXRUNTIME_CUDA_PROVIDER_RUNTIME}" OR
+       NOT EXISTS "${ONNXRUNTIME_ROOT}/LICENSE" OR
+       NOT EXISTS "${ONNXRUNTIME_ROOT}/ThirdPartyNotices.txt")
+        message(FATAL_ERROR
+            "ONNX Runtime is missing. Run tools/bootstrap_onnxruntime.ps1."
+        )
+    endif()
+    add_library(onnxruntime SHARED IMPORTED GLOBAL)
+    set_target_properties(onnxruntime PROPERTIES
+        IMPORTED_IMPLIB "${ONNXRUNTIME_IMPORT_LIBRARY}"
+        IMPORTED_LOCATION "${ONNXRUNTIME_RUNTIME}"
+        INTERFACE_INCLUDE_DIRECTORIES "${ONNXRUNTIME_INCLUDE_DIR}"
+    )
+    configure_file("${ONNXRUNTIME_RUNTIME}"
+                   "${CMAKE_BINARY_DIR}/onnxruntime.dll" COPYONLY)
+    configure_file("${ONNXRUNTIME_PROVIDERS_RUNTIME}"
+                   "${CMAKE_BINARY_DIR}/onnxruntime_providers_shared.dll"
+                   COPYONLY)
+    configure_file("${ONNXRUNTIME_CUDA_PROVIDER_RUNTIME}"
+                   "${CMAKE_BINARY_DIR}/onnxruntime_providers_cuda.dll" COPYONLY)
+    set(ONNXRUNTIME_GENAI_INCLUDE_DIR "${ONNXRUNTIME_GENAI_ROOT}/include")
+    set(ONNXRUNTIME_GENAI_IMPORT_LIBRARY
+        "${ONNXRUNTIME_GENAI_ROOT}/lib/onnxruntime-genai.lib")
+    set(ONNXRUNTIME_GENAI_RUNTIME
+        "${ONNXRUNTIME_GENAI_ROOT}/bin/onnxruntime-genai.dll")
+    set(ONNXRUNTIME_GENAI_CUDA_RUNTIME
+        "${ONNXRUNTIME_GENAI_ROOT}/bin/onnxruntime-genai-cuda.dll")
+    if(NOT EXISTS "${ONNXRUNTIME_GENAI_INCLUDE_DIR}/ort_genai.h" OR
+       NOT EXISTS "${ONNXRUNTIME_GENAI_IMPORT_LIBRARY}" OR
+       NOT EXISTS "${ONNXRUNTIME_GENAI_RUNTIME}" OR
+       NOT EXISTS "${ONNXRUNTIME_GENAI_CUDA_RUNTIME}" OR
+       NOT EXISTS "${ONNXRUNTIME_GENAI_ROOT}/LICENSE" OR
+       NOT EXISTS "${ONNXRUNTIME_GENAI_ROOT}/ThirdPartyNotices.txt")
+        message(FATAL_ERROR
+            "ONNX Runtime GenAI is missing. Run tools/bootstrap_onnxruntime_genai.ps1."
+        )
+    endif()
+    add_library(onnxruntime_genai SHARED IMPORTED GLOBAL)
+    set_target_properties(onnxruntime_genai PROPERTIES
+        IMPORTED_IMPLIB "${ONNXRUNTIME_GENAI_IMPORT_LIBRARY}"
+        IMPORTED_LOCATION "${ONNXRUNTIME_GENAI_RUNTIME}"
+        INTERFACE_INCLUDE_DIRECTORIES "${ONNXRUNTIME_GENAI_INCLUDE_DIR}"
+    )
+    configure_file("${ONNXRUNTIME_GENAI_RUNTIME}"
+                   "${CMAKE_BINARY_DIR}/onnxruntime-genai.dll" COPYONLY)
+    configure_file("${ONNXRUNTIME_GENAI_CUDA_RUNTIME}"
+                   "${CMAKE_BINARY_DIR}/onnxruntime-genai-cuda.dll" COPYONLY)
+    set(CUDA_RUNTIME_DLLS
+        cudart64_12.dll cublas64_12.dll cublasLt64_12.dll cufft64_11.dll
+        cudnn64_9.dll cudnn_adv64_9.dll cudnn_cnn64_9.dll
+        cudnn_engines_precompiled64_9.dll cudnn_engines_runtime_compiled64_9.dll
+        cudnn_graph64_9.dll cudnn_heuristic64_9.dll cudnn_ops64_9.dll)
+    foreach(CUDA_DLL IN LISTS CUDA_RUNTIME_DLLS)
+        if(NOT EXISTS "${CUDA_RUNTIME_ROOT}/bin/${CUDA_DLL}")
+            message(FATAL_ERROR "CUDA runtime is missing ${CUDA_DLL}. Run tools/bootstrap_cuda_runtime.ps1.")
+        endif()
+        configure_file("${CUDA_RUNTIME_ROOT}/bin/${CUDA_DLL}"
+                       "${CMAKE_BINARY_DIR}/${CUDA_DLL}" COPYONLY)
+    endforeach()
+    set(CUDA_LICENSE_FILES
+        nvidia_cuda_runtime_cu12-12.8.90-py3-none-win_amd64.whl.License.txt
+        nvidia_cublas_cu12-12.8.5.5-py3-none-win_amd64.whl.License.txt
+        nvidia_cufft_cu12-11.3.3.83-py3-none-win_amd64.whl.License.txt
+        nvidia_cudnn_cu12-9.8.0.87-py3-none-win_amd64.whl.License.txt)
+    foreach(CUDA_LICENSE IN LISTS CUDA_LICENSE_FILES)
+        if(NOT EXISTS "${CUDA_RUNTIME_ROOT}/licenses/${CUDA_LICENSE}")
+            message(FATAL_ERROR "CUDA license is missing ${CUDA_LICENSE}. Run tools/bootstrap_cuda_runtime.ps1.")
+        endif()
+    endforeach()
 endif()
 
 add_library(ohmymeme_core
@@ -134,12 +231,24 @@ add_library(ohmymeme_core
     src/async_bridge.cpp
     src/bridge_dispatcher.cpp
     src/bridge_script.cpp
+    src/bge_m3_runtime.cpp
     src/clipboard_output.cpp
     src/data_api.cpp
     src/database.cpp
     src/diagnostic_log.cpp
+    src/embedding_index.cpp
+    src/embedding_runtime.cpp
+    src/default_suggestion_dictionary.cpp
+    src/suggestion_dictionary_update.cpp
+    src/suggestion_diagnostics.cpp
+    src/suggestion_build_scheduler.cpp
+    src/suggestion_quality_gate.cpp
+    src/meme_understanding_pipeline.cpp
+    src/model_asset_registry.cpp
+    src/multimodal_runtime.cpp
     src/external_drag.cpp
     src/import_service.cpp
+    src/input_context.cpp
     src/input_api.cpp
     src/legacy_crypto.cpp
     src/manifest.cpp
@@ -149,11 +258,17 @@ add_library(ohmymeme_core
     src/network_api.cpp
     src/platform_util.cpp
     src/qqnt_import.cpp
+    src/recommendation_service.cpp
     src/runtime_paths.cpp
     src/settings_api.cpp
     src/shell_integration.cpp
     src/sync_service.cpp
     src/sync_transport.cpp
+    src/suggestion_controller.cpp
+    src/suggestion_activity_monitor.cpp
+    src/suggestion_window.cpp
+    src/suggestion_vocabulary.cpp
+    src/text_observer.cpp
     src/thumbnail.cpp
     src/update_service.cpp
     src/window_api.cpp
@@ -179,8 +294,8 @@ target_link_libraries(ohmymeme_core PUBLIC
 if(WIN32)
     target_sources(ohmymeme_core PRIVATE src/loopback_http_server.cpp)
     target_link_libraries(ohmymeme_core PUBLIC
-        advapi32 bcrypt crypt32 dwmapi ole32 shell32 uiautomationcore version windowscodecs winhttp
-        wintrust ws2_32
+        advapi32 bcrypt crypt32 dwmapi dxgi ole32 onnxruntime psapi shell32 uiautomationcore version windowscodecs winhttp
+        wintrust ws2_32 onnxruntime_genai
     )
 
     add_executable(ohmymeme_native WIN32
@@ -199,6 +314,9 @@ if(WIN32)
         COMMAND ${CMAKE_COMMAND} -E make_directory
             "$<TARGET_FILE_DIR:ohmymeme_native>/resources/licenses"
         COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_SOURCE_DIR}/resources/models"
+            "$<TARGET_FILE_DIR:ohmymeme_native>/resources/models"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${CMAKE_SOURCE_DIR}/resources/webui"
             "$<TARGET_FILE_DIR:ohmymeme_native>/resources/webui"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -216,6 +334,33 @@ if(WIN32)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${WEBVIEW2_SDK_ROOT}/NOTICE.txt"
             "$<TARGET_FILE_DIR:ohmymeme_native>/resources/licenses/WebView2-NOTICE.txt"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${ONNXRUNTIME_ROOT}/LICENSE"
+            "$<TARGET_FILE_DIR:ohmymeme_native>/resources/licenses/ONNX-Runtime-LICENSE.txt"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${ONNXRUNTIME_ROOT}/ThirdPartyNotices.txt"
+            "$<TARGET_FILE_DIR:ohmymeme_native>/resources/licenses/ONNX-Runtime-ThirdPartyNotices.txt"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${ONNXRUNTIME_GENAI_ROOT}/LICENSE"
+            "$<TARGET_FILE_DIR:ohmymeme_native>/resources/licenses/ONNX-Runtime-GenAI-LICENSE.txt"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${ONNXRUNTIME_GENAI_ROOT}/ThirdPartyNotices.txt"
+            "$<TARGET_FILE_DIR:ohmymeme_native>/resources/licenses/ONNX-Runtime-GenAI-ThirdPartyNotices.txt"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CUDA_RUNTIME_ROOT}/licenses/nvidia_cuda_runtime_cu12-12.8.90-py3-none-win_amd64.whl.License.txt"
+            "$<TARGET_FILE_DIR:ohmymeme_native>/resources/licenses/NVIDIA-CUDA-Runtime.txt"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CUDA_RUNTIME_ROOT}/licenses/nvidia_cublas_cu12-12.8.5.5-py3-none-win_amd64.whl.License.txt"
+            "$<TARGET_FILE_DIR:ohmymeme_native>/resources/licenses/NVIDIA-cuBLAS.txt"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CUDA_RUNTIME_ROOT}/licenses/nvidia_cufft_cu12-11.3.3.83-py3-none-win_amd64.whl.License.txt"
+            "$<TARGET_FILE_DIR:ohmymeme_native>/resources/licenses/NVIDIA-cuFFT.txt"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CUDA_RUNTIME_ROOT}/licenses/nvidia_cudnn_cu12-9.8.0.87-py3-none-win_amd64.whl.License.txt"
+            "$<TARGET_FILE_DIR:ohmymeme_native>/resources/licenses/NVIDIA-cuDNN.txt"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_SOURCE_DIR}/resources/model-licenses/BGE-small-zh-v1.5.txt"
+            "$<TARGET_FILE_DIR:ohmymeme_native>/resources/licenses/BGE-small-zh-v1.5.txt"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_SOURCE_DIR}/vcpkg_installed/x64-windows/share/openssl/copyright"
             "$<TARGET_FILE_DIR:ohmymeme_native>/resources/licenses/OpenSSL.txt"
@@ -251,6 +396,15 @@ if(WIN32)
             "$<TARGET_FILE_DIR:ohmymeme_native>/resources/licenses/zstd.txt"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${OPENSSL_CRYPTO_RUNTIME}"
+            "$<TARGET_FILE_DIR:ohmymeme_native>"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${ONNXRUNTIME_RUNTIME}"
+            "$<TARGET_FILE_DIR:ohmymeme_native>"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${ONNXRUNTIME_PROVIDERS_RUNTIME}"
+            "$<TARGET_FILE_DIR:ohmymeme_native>"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${ONNXRUNTIME_GENAI_RUNTIME}"
             "$<TARGET_FILE_DIR:ohmymeme_native>"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "$<TARGET_FILE:unofficial::sqlite3::sqlite3>"
@@ -628,6 +782,130 @@ add_executable(runtime_paths_test
 
 target_link_libraries(runtime_paths_test PRIVATE ohmymeme_core)
 add_test(NAME runtime_paths COMMAND runtime_paths_test)
+
+add_executable(suggestion_input_context_test
+    tests/suggestion_input_context_test.cpp
+)
+target_link_libraries(suggestion_input_context_test PRIVATE ohmymeme_core)
+add_test(NAME suggestion_input_context COMMAND suggestion_input_context_test)
+
+add_executable(suggestion_activity_monitor_test
+    tests/suggestion_activity_monitor_test.cpp
+)
+target_link_libraries(suggestion_activity_monitor_test PRIVATE ohmymeme_core)
+add_test(NAME suggestion_activity_monitor COMMAND suggestion_activity_monitor_test)
+
+add_executable(suggestion_diagnostics_test
+    tests/suggestion_diagnostics_test.cpp
+)
+target_link_libraries(suggestion_diagnostics_test PRIVATE ohmymeme_core)
+add_test(NAME suggestion_diagnostics COMMAND suggestion_diagnostics_test)
+
+add_executable(suggestion_text_observer_test
+    tests/suggestion_text_observer_test.cpp
+)
+target_link_libraries(suggestion_text_observer_test PRIVATE ohmymeme_core)
+add_test(NAME suggestion_text_observer COMMAND suggestion_text_observer_test)
+
+add_executable(suggestion_recommendation_test
+    tests/suggestion_recommendation_test.cpp
+)
+target_link_libraries(suggestion_recommendation_test PRIVATE ohmymeme_core)
+add_test(NAME suggestion_recommendation COMMAND suggestion_recommendation_test)
+
+add_executable(suggestion_window_test
+    tests/suggestion_window_test.cpp
+)
+target_link_libraries(suggestion_window_test PRIVATE ohmymeme_core)
+add_test(NAME suggestion_window COMMAND suggestion_window_test)
+
+add_executable(suggestion_controller_test
+    tests/suggestion_controller_test.cpp
+)
+target_compile_definitions(suggestion_controller_test PRIVATE
+    TEST_FIXTURE_ROOT=L"${CMAKE_SOURCE_DIR}/contracts/fixtures/python-oracle"
+)
+target_link_libraries(suggestion_controller_test PRIVATE ohmymeme_core)
+add_test(NAME suggestion_controller COMMAND suggestion_controller_test)
+
+add_executable(suggestion_vocabulary_test
+    tests/suggestion_vocabulary_test.cpp
+)
+target_link_libraries(suggestion_vocabulary_test PRIVATE ohmymeme_core)
+add_test(NAME suggestion_vocabulary COMMAND suggestion_vocabulary_test)
+
+add_executable(suggestion_settings_test
+    tests/suggestion_settings_test.cpp
+)
+target_compile_definitions(suggestion_settings_test PRIVATE
+    TEST_WEBUI_ROOT=L"${CMAKE_SOURCE_DIR}/resources/webui"
+    TEST_SOURCE_ROOT=L"${CMAKE_SOURCE_DIR}/src"
+)
+target_link_libraries(suggestion_settings_test PRIVATE ohmymeme_core)
+add_test(NAME suggestion_settings COMMAND suggestion_settings_test)
+
+add_executable(embedding_index_test
+    tests/embedding_index_test.cpp
+)
+target_link_libraries(embedding_index_test PRIVATE ohmymeme_core)
+add_test(NAME embedding_index COMMAND embedding_index_test)
+
+add_executable(embedding_runtime_provider_test
+    tests/embedding_runtime_provider_test.cpp
+)
+target_link_libraries(embedding_runtime_provider_test PRIVATE ohmymeme_core)
+add_test(NAME embedding_runtime_provider COMMAND embedding_runtime_provider_test)
+
+add_executable(meme_understanding_pipeline_test
+    tests/meme_understanding_pipeline_test.cpp
+)
+target_link_libraries(meme_understanding_pipeline_test PRIVATE ohmymeme_core)
+target_compile_definitions(meme_understanding_pipeline_test PRIVATE
+    TEST_FIXTURE_ROOT=L"${CMAKE_SOURCE_DIR}/contracts/fixtures/python-oracle"
+)
+add_test(NAME meme_understanding_pipeline COMMAND meme_understanding_pipeline_test)
+
+add_executable(multimodal_runtime_test
+    tests/multimodal_runtime_test.cpp
+)
+target_compile_definitions(multimodal_runtime_test PRIVATE
+    TEST_FIXTURE_ROOT=L"${CMAKE_SOURCE_DIR}/contracts/fixtures/python-oracle"
+)
+target_link_libraries(multimodal_runtime_test PRIVATE ohmymeme_core)
+add_test(NAME multimodal_runtime COMMAND multimodal_runtime_test)
+
+add_executable(bge_m3_runtime_test
+    tests/bge_m3_runtime_test.cpp
+)
+target_link_libraries(bge_m3_runtime_test PRIVATE ohmymeme_core)
+add_test(NAME bge_m3_runtime COMMAND bge_m3_runtime_test)
+
+add_executable(model_asset_registry_test
+    tests/model_asset_registry_test.cpp
+)
+target_compile_definitions(model_asset_registry_test PRIVATE
+    TEST_MODEL_RESOURCE_ROOT=L"${CMAKE_SOURCE_DIR}/resources/models"
+)
+target_link_libraries(model_asset_registry_test PRIVATE ohmymeme_core)
+add_test(NAME model_asset_registry COMMAND model_asset_registry_test)
+
+add_executable(suggestion_dictionary_update_test
+    tests/suggestion_dictionary_update_test.cpp
+)
+target_link_libraries(suggestion_dictionary_update_test PRIVATE ohmymeme_core)
+add_test(NAME suggestion_dictionary_update COMMAND suggestion_dictionary_update_test)
+
+add_executable(suggestion_build_scheduler_test
+    tests/suggestion_build_scheduler_test.cpp
+)
+target_link_libraries(suggestion_build_scheduler_test PRIVATE ohmymeme_core)
+add_test(NAME suggestion_build_scheduler COMMAND suggestion_build_scheduler_test)
+
+add_executable(suggestion_quality_gate_test
+    tests/suggestion_quality_gate_test.cpp
+)
+target_link_libraries(suggestion_quality_gate_test PRIVATE ohmymeme_core)
+add_test(NAME suggestion_quality_gate COMMAND suggestion_quality_gate_test)
 
 if(WIN32)
     add_executable(loopback_http_server_test

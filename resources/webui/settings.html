@@ -250,6 +250,70 @@ select:hover { border-color: var(--border-light); }
     </div>
 
     <div class="section">
+      <div class="section-title">智能表情推荐</div>
+      <label class="check-row">
+        <input id="s-smart-suggestion" type="checkbox">仅在 QQ/微信聊天输入时显示候选
+      </label>
+      <p style="font-size:11.5px;color:var(--muted);line-height:1.6;margin:6px 0 10px">
+        请先在对应聊天软件中手动关闭其原生表情推荐，避免两个候选条重叠。本软件不修改 QQ/微信配置、不注入客户端，也不记录聊天原文；无法安全读取输入框的版本会静默停用。
+      </p>
+      <label class="check-row">
+        <input id="s-qq-native-disabled" type="checkbox">我已手动关闭 QQ 原生表情推荐
+      </label>
+      <label class="check-row">
+        <input id="s-wechat-native-disabled" type="checkbox">我已手动关闭微信原生表情推荐
+      </label>
+      <label class="check-row" style="gap:8px">
+        触发策略
+        <select id="s-suggestion-trigger-strategy" style="flex:1">
+          <option value="conservative">保守</option>
+          <option value="balanced">均衡</option>
+          <option value="aggressive">积极</option>
+        </select>
+      </label>
+      <div style="height:1px;background:var(--border);margin:12px 0"></div>
+      <div style="font-size:12px;color:var(--fg-secondary);line-height:1.8">
+        <div>本地模型：<span id="suggestion-model-status">未安装</span></div>
+        <div>多模态模型包：<span id="suggestion-model-asset-status">未配置</span></div>
+        <div>语义索引：<span id="suggestion-index-status">未就绪</span></div>
+        <div>构建阶段：<span id="suggestion-build-stage">空闲</span></div>
+        <div>构建负载：<span id="suggestion-build-load">空闲</span></div>
+        <div>资源状态：<span id="suggestion-resource-state">就绪</span></div>
+        <div>资源余量：<span id="suggestion-resource-memory">未采样</span></div>
+        <div>执行设备：<span id="suggestion-execution-provider">CPU</span></div>
+        <div>模型内存：<span id="suggestion-model-residency">已释放</span></div>
+        <div>质量门禁：<span id="suggestion-quality-gate">未要求</span></div>
+        <div>质量指标：<span id="suggestion-quality-metrics">无授权数据集</span></div>
+        <div>监听状态：<span id="suggestion-listener-status">休眠</span></div>
+        <div>运行诊断：<span id="suggestion-diagnostics">暂无事件</span></div>
+        <div>词典版本：<span id="suggestion-dictionary-version">未加载</span></div>
+        <div>词典数量：<span id="suggestion-dictionary-counts">加载中</span></div>
+      </div>
+      <div id="suggestion-model-progress" style="display:none;margin-top:8px;font-size:11.5px;color:var(--muted)">
+        <div id="suggestion-model-progress-text">准备下载</div>
+        <div style="height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin-top:5px">
+          <div id="suggestion-model-progress-bar" style="height:100%;width:0;background:var(--accent);transition:width .2s"></div>
+        </div>
+        <button class="btn btn-ghost btn-sm" style="margin-top:5px" onclick="cancelSuggestionModelDownload()">取消下载</button>
+      </div>
+      <div id="suggestion-index-progress" style="display:none;margin-top:8px;font-size:11.5px;color:var(--muted)">
+        <div id="suggestion-index-progress-text">正在构建语义索引</div>
+        <div style="height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin-top:5px">
+          <div id="suggestion-index-progress-bar" style="height:100%;width:0;background:var(--accent);transition:width .2s"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn btn-secondary btn-sm btn-flex" onclick="deleteSuggestionModel()">删除模型</button>
+        <button class="btn btn-secondary btn-sm btn-flex" onclick="rebuildSuggestionIndex()">重建索引</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn btn-secondary btn-sm btn-flex" onclick="recheckSuggestionBuildResources()">重新检查资源</button>
+        <button class="btn btn-secondary btn-sm btn-flex" onclick="stopSuggestionIndexBuild()">停止构建</button>
+        <button class="btn btn-secondary btn-sm btn-flex" onclick="releaseSuggestionModelMemory()">释放模型内存</button>
+      </div>
+    </div>
+
+    <div class="section">
       <div class="section-title">从手机导入</div>
       <p style="font-size:11.5px;color:var(--muted);margin-bottom:10px;line-height:1.6">从已连接的 Android 手机读取 QQ 缓存并打包 ZIP。</p>
       <div style="display:flex;gap:8px">
@@ -825,10 +889,333 @@ async function retryHiddenCollections() {
   await refreshHiddenCollections();
 }
 
+function renderSuggestionModelState(settings) {
+  const model = document.getElementById('suggestion-model-status');
+  const index = document.getElementById('suggestion-index-status');
+  const modelId = settings?.suggestion_model_id || '';
+  const indexState = settings?.suggestion_index_state || 'not_ready';
+  const indexLabels = {
+    not_ready: '未就绪',
+    building: '正在构建',
+    ready: '已就绪',
+    error: '不可用',
+    cancelled: '已取消'
+  };
+  if (model) model.textContent = modelId || '未安装';
+  if (index) index.textContent = indexLabels[indexState] || indexState;
+}
+
+async function deleteSuggestionModel() {
+  const result = await api('delete_suggestion_model');
+  if (result?.ok) {
+    await getSettings();
+    showToast('本地模型和语义索引已删除');
+    return;
+  }
+  showToast(result?.error === 'model_not_ready'
+    ? '本地语义模型尚未安装'
+    : '删除模型失败');
+}
+
+async function rebuildSuggestionIndex() {
+  const result = await api('rebuild_suggestion_index');
+  if (result?.ok) {
+    await getSettings();
+    showToast('已开始重建语义索引');
+    return;
+  }
+  showToast(result?.error === 'model_not_ready'
+    ? '请先安装本地语义模型'
+    : '重建索引失败');
+}
+
+async function stopSuggestionIndexBuild() {
+  const result = await api('stop_suggestion_index_build');
+  showToast(result?.ok ? '已请求停止构建' : '停止构建失败');
+  pollSuggestionModelProgress();
+}
+
+async function recheckSuggestionBuildResources() {
+  const result = await api('recheck_suggestion_build_resources');
+  showToast(result?.ok ? '正在重新检查资源' : '当前没有正在运行的构建');
+  pollSuggestionModelProgress();
+}
+
+async function releaseSuggestionModelMemory() {
+  const result = await api('release_suggestion_model_memory');
+  showToast(result?.ok
+    ? (result.status === 'release_pending' ? '将在当前推理结束后释放模型内存' : '模型内存已释放')
+    : '释放模型内存失败');
+  pollSuggestionModelProgress();
+}
+
+let suggestionModelPollTimer = null;
+let settingsLoadRevision = 0;
+let suggestionProgressRevision = 0;
+let suggestionWindowVisible = true;
+function clearSuggestionModelPolling() {
+  clearTimeout(suggestionModelPollTimer);
+  suggestionModelPollTimer = null;
+  suggestionProgressRevision++;
+}
+function onNativeWindowVisibilityChanged(visible) {
+  suggestionWindowVisible = visible === true;
+  clearSuggestionModelPolling();
+  if (suggestionWindowVisible) pollSuggestionModelProgress();
+}
+function formatSuggestionProviders(progress) {
+  const stages = progress?.provider_by_stage || {};
+  const labels = {
+    ocr_det: 'OCR Det', ocr_rec: 'OCR Rec', visual: 'SigLIP2',
+    vlm: 'Qwen', fusion: 'BGE-M3', runtime_text: 'Runtime Text'
+  };
+  const entries = Object.entries(labels)
+    .map(([stage, label]) => [label, String(stages[stage] || '').toLowerCase()])
+    .filter(([, provider]) => provider && provider !== 'unavailable' && provider !== 'unloaded');
+  if (!entries.length) {
+    return String(progress?.execution_provider || 'cpu').toUpperCase();
+  }
+  const providers = [...new Set(entries.map(([, provider]) => provider))];
+  if (providers.length === 1 && providers[0] === 'cuda') return 'CUDA';
+  return entries.map(([label, provider]) => `${label}: ${provider.toUpperCase()}`).join(' / ');
+}
+
+function formatSuggestionResourceBytes(value) {
+  const bytes = Number(value || 0);
+  if (bytes <= 0) return '未知';
+  return `${(bytes / 1073741824).toFixed(2)} GiB`;
+}
+async function pollSuggestionModelProgress() {
+  if (!suggestionWindowVisible) return;
+  const revision = ++suggestionProgressRevision;
+  const progress = await api('get_suggestion_model_progress');
+  if (!suggestionWindowVisible || revision !== suggestionProgressRevision) return;
+  const modelBox = document.getElementById('suggestion-model-progress');
+  const modelText = document.getElementById('suggestion-model-progress-text');
+  const modelBar = document.getElementById('suggestion-model-progress-bar');
+  const indexBox = document.getElementById('suggestion-index-progress');
+  const indexText = document.getElementById('suggestion-index-progress-text');
+  const indexBar = document.getElementById('suggestion-index-progress-bar');
+  const modelStatus = document.getElementById('suggestion-model-status');
+  const buildStage = document.getElementById('suggestion-build-stage');
+  const executionProvider = document.getElementById('suggestion-execution-provider');
+  const modelAssetStatus = document.getElementById('suggestion-model-asset-status');
+  const buildLoad = document.getElementById('suggestion-build-load');
+  const resourceState = document.getElementById('suggestion-resource-state');
+  const resourceMemory = document.getElementById('suggestion-resource-memory');
+  const modelResidency = document.getElementById('suggestion-model-residency');
+  const qualityGate = document.getElementById('suggestion-quality-gate');
+  const qualityMetrics = document.getElementById('suggestion-quality-metrics');
+  const listenerStatus = document.getElementById('suggestion-listener-status');
+  const diagnosticsStatus = document.getElementById('suggestion-diagnostics');
+  const dictionaryVersion = document.getElementById('suggestion-dictionary-version');
+  const dictionaryCounts = document.getElementById('suggestion-dictionary-counts');
+  const downloading = progress?.asset_state === 'downloading' || progress?.asset_state === 'validating';
+  const building = progress?.candidate_state === 'building';
+  if (modelStatus && progress) {
+    const multimodal = progress.model_installed
+      ? (progress.model_id || '多模态构建模型包已校验')
+      : '多模态构建模型包未就绪';
+    const runtime = progress.runtime_text_installed
+      ? (progress.runtime_text_model_id || 'BGE') + ' / ' +
+        (progress.runtime_text_indexed || 0) + ' 条 / ' +
+        String(progress.runtime_text_provider || 'cpu').toUpperCase() +
+        (progress.runtime_text_resident ? ' / 驻留' : ' / 已释放')
+      : '运行期语义模型未安装';
+    modelStatus.textContent = multimodal + '；' + runtime;
+  }
+  const stageLabels = {
+    not_ready: '未就绪', downloading: '下载', ocr: 'OCR',
+    visual_encoding: '视觉编码', perception: '感知提取',
+    complex_understanding: '复杂图理解', semantic_fusion: '语义融合',
+    waiting_for_resources: '等待资源', quality_gate: '质量门禁',
+    publishing: '发布', building: '构建中',
+    ready: '已完成', cancelled: '已停止', error: '失败'
+  };
+  if (buildStage) buildStage.textContent = stageLabels[progress?.build_stage] || progress?.build_stage || '空闲';
+  if (executionProvider) {
+    const device = progress?.cuda_device_name
+      ? ` / ${progress.cuda_device_name} ${progress.cuda_device_memory_mb || 0} MB`
+      : '';
+    const error = progress?.provider_error ? ` / ${progress.provider_error}` : '';
+    executionProvider.textContent = formatSuggestionProviders(progress) + device + error;
+  }
+  if (modelResidency) {
+    const sessionLabels = {
+      unloaded: '已释放', loading: '加载中', resident: '驻留中',
+      inferencing: '推理中', releasing: '等待释放'
+    };
+    modelResidency.textContent = sessionLabels[progress?.session_state] ||
+      (progress?.models_resident ? '驻留中' : '已释放');
+  }
+  if (modelAssetStatus) {
+    const assetLabels = {
+      ready: '已校验',
+      MODEL_ASSET_NOT_CONFIGURED: '未配置',
+      MODEL_ASSET_MANIFEST_INVALID: '清单无效',
+      MODEL_ASSET_CONTRACT_INCOMPLETE: '合同不完整',
+      MODEL_ASSET_BUNDLE_SIZE_OUT_OF_RANGE: '模型包体积不符合要求',
+      MODEL_ASSET_FILE_MISSING: '模型文件缺失',
+      MODEL_ASSET_SIZE_MISMATCH: '模型文件尺寸不符',
+      MODEL_ASSET_HASH_MISMATCH: '模型文件校验失败',
+      MODEL_ASSET_PROVIDER_NOT_CONFIGURED: '模型已校验，推理适配器未启用'
+    };
+    modelAssetStatus.textContent = assetLabels[progress?.model_asset_status] ||
+      progress?.model_asset_status || '未配置';
+  }
+  if (buildLoad) {
+    const loadLabels = {
+      high_performance: '高性能',
+      balanced: '平衡',
+      paused: '已暂停'
+    };
+    buildLoad.textContent = loadLabels[progress?.build_load] || progress?.build_load || '空闲';
+  }
+  if (resourceState) {
+    const resourceLabels = {
+      ready: '就绪', waiting_for_commit: '等待系统提交空间',
+      waiting_for_gpu: '等待显存', retrying_qwen: '正在重试 Qwen'
+    };
+    resourceState.textContent = resourceLabels[progress?.resource_state] ||
+      progress?.resource_state || '就绪';
+  }
+  if (resourceMemory) {
+    const commit = `${formatSuggestionResourceBytes(progress?.commit_available_bytes)} / ${formatSuggestionResourceBytes(progress?.commit_required_bytes)}`;
+    const gpu = `${formatSuggestionResourceBytes(progress?.gpu_available_bytes)} / ${formatSuggestionResourceBytes(progress?.gpu_required_bytes)}`;
+    const qwen = `${Number(progress?.qwen_completed || 0)}/${Number(progress?.qwen_required || 0)}`;
+    resourceMemory.textContent = `提交 ${commit}，显存 ${gpu}，Qwen ${qwen}`;
+  }
+  if (qualityGate) {
+    const gateLabels = {
+      not_required: '未要求',
+      baseline_created: '已建立基线',
+      quality_gate_passed: '已通过',
+      quality_dataset_missing: '缺少授权数据集',
+      quality_gate_dataset_incomplete: '数据集不完整',
+      quality_gate_recall_below_minimum: '召回率未达标',
+      quality_gate_mrr_below_minimum: '排序质量未达标',
+      quality_gate_recall_regression: '召回率未提升',
+      quality_gate_mrr_regression: '排序质量未提升',
+      quality_gate_false_trigger_rate: '误触发率过高',
+      quality_dataset_invalid_json: '质量集 JSON 无效',
+      quality_dataset_invalid_contract: '质量集合同无效',
+      quality_dataset_invalid_sample: '质量集样本无效',
+      quality_gate_active_index_missing: '缺少旧索引基线'
+    };
+    qualityGate.textContent = gateLabels[progress?.quality_gate] || progress?.quality_gate || '未要求';
+  }
+  if (qualityMetrics) {
+    const version = progress?.quality_dataset_version || '';
+    if (version) {
+      const recall = Number(progress?.recall_at_5 || 0) * 100;
+      const mrr = Number(progress?.mean_reciprocal_rank || 0);
+      const falseRate = Number(progress?.false_trigger_rate || 0) * 100;
+      qualityMetrics.textContent = `${version} / Recall@5 ${recall.toFixed(1)}% / MRR ${mrr.toFixed(3)} / 误触发 ${falseRate.toFixed(1)}%`;
+    } else {
+      qualityMetrics.textContent = '无授权数据集';
+    }
+  }
+  if (listenerStatus) {
+    const client = progress?.active_client === 'qq' ? 'QQ' : progress?.active_client === 'wechat' ? '微信' : '';
+    listenerStatus.textContent = progress?.listener_state === 'active' ? `活动 ${client}` : '休眠';
+  }
+  if (diagnosticsStatus) {
+    const diagnostics = progress?.diagnostics || {};
+    const triggerCount = diagnostics.triggers || 0;
+    const shownCount = diagnostics.shown || 0;
+    const showRate = triggerCount > 0
+      ? Math.round(shownCount * 1000 / triggerCount) / 10 : 0;
+    diagnosticsStatus.textContent =
+      '唤醒 ' + (diagnostics.foreground_wakes || 0) +
+      ' / 接受 ' + (diagnostics.editor_accepts || 0) +
+      ' / 恢复 ' + (diagnostics.recovery_successes || 0) +
+      ' / 拒绝 ' + (diagnostics.control_rejections || 0) +
+      ' / 文本 ' + (diagnostics.text_events || 0) +
+      ' / 看门狗 ' + (diagnostics.watchdog_recoveries || 0) +
+      ' / 触发 ' + (diagnostics.triggers || 0) +
+      ' / 空候选 ' + (diagnostics.empty_candidates || 0) +
+      ' / 过期 ' + (diagnostics.stale_revisions || 0) +
+      ' / 无目标 ' + (diagnostics.no_targets || 0) +
+      ' / 无文本事件 ' + (diagnostics.no_text_events || 0) +
+      ' / 未触发 ' + (diagnostics.no_triggers || 0) +
+      ' / 召回空 ' + (diagnostics.recall_empty || 0) +
+      ' / 过滤空 ' + (diagnostics.filtered_empty || 0) +
+      ' / 展示失败 ' + (diagnostics.show_failed || 0) +
+      ' / 已展示 ' + shownCount + '/' + triggerCount +
+      ' (' + showRate + '%)' +
+      ' / 插入失败 ' + (diagnostics.insert_failed || 0);
+  }
+  if (dictionaryVersion) {
+    dictionaryVersion.textContent = progress?.dictionary_version || '未加载';
+  }
+  if (dictionaryCounts) {
+    const counts = progress?.dictionary_counts || {};
+    dictionaryCounts.textContent = `人工 ${counts.manual || 0} / 动态 ${counts.dynamic || 0} / 默认 ${counts.default || 0} / 语义 ${counts.semantic || 0}`;
+  }
+  if (modelBox) modelBox.style.display = downloading ? 'block' : 'none';
+  if (indexBox) indexBox.style.display = building ? 'block' : 'none';
+  if (progress?.candidate_state || progress?.published_state) {
+    const index = document.getElementById('suggestion-index-status');
+    const labels = {
+      none: '未就绪', building: '正在构建', interrupted: '上次构建中断',
+      failed: '构建失败', ready: '已就绪', cancelled: '已取消',
+      not_ready: '未就绪'
+    };
+    const state = progress.candidate_state === 'building' ||
+      progress.candidate_state === 'interrupted' || progress.candidate_state === 'failed'
+      ? progress.candidate_state : progress.published_state;
+    if (index) {
+      index.textContent = labels[state] || state;
+      index.dataset.stateSource = progress.state_source || 'database';
+      index.title = `状态来源：${progress.state_source || 'database'}`;
+    }
+  }
+  if (downloading) {
+    const done = Number(progress?.bytes_done || 0);
+    const total = Number(progress?.bytes_total || 0);
+    const percent = total > 0 ? Math.min(100, Math.round(done * 100 / total)) : 0;
+    if (modelText) modelText.textContent = progress.status === 'validating' ? '正在校验模型' : `正在下载模型 ${percent}%`;
+    if (modelBar) modelBar.style.width = `${percent}%`;
+  }
+  if (building) {
+    const done = Number(progress?.items_done || 0);
+    const total = Number(progress?.items_total || 0);
+    const remaining = Number(progress?.remaining || Math.max(0, total - done));
+    const rate = Number(progress?.items_per_minute || 0);
+    const failures = Number(progress?.failures || 0);
+    const current = progress?.current_file ? `，当前 ${progress.current_file}` : '';
+    const phaseDone = Number(progress?.phase_items_done || 0);
+    const phaseTotal = Number(progress?.phase_items_total || 0);
+    const phaseText = phaseTotal > 0 ? `，阶段 ${phaseDone}/${phaseTotal}` : '';
+    const rateText = rate > 0 ? `，${rate.toFixed(1)} 张/分钟` : '';
+    const remainingText = total > 0 ? `，剩余 ${remaining}` : '';
+    const failureText = failures > 0 ? `，失败 ${failures}` : '';
+    const percent = total > 0 ? Math.min(100, Math.round(done * 100 / total)) : 0;
+    const waiting = progress?.resource_state === 'waiting_for_commit' ||
+      progress?.resource_state === 'waiting_for_gpu' ||
+      progress?.resource_state === 'retrying_qwen';
+    if (indexText) indexText.textContent = waiting
+      ? `资源不足，构建已暂停等待${phaseText}`
+      : (total > 0
+          ? `正在构建语义索引 ${done}/${total}（${percent}%）${phaseText}${rateText}${remainingText}${failureText}${current}`
+          : '正在准备语义索引');
+    if (indexBar) indexBar.style.width = `${percent}%`;
+  }
+  clearTimeout(suggestionModelPollTimer);
+  suggestionModelPollTimer = setTimeout(
+    pollSuggestionModelProgress, downloading || building ? 500 : 2000);
+}
+
+async function cancelSuggestionModelDownload() {
+  const result = await api('cancel_suggestion_model_download');
+  showToast(result?.ok ? '正在取消模型下载' : '当前没有可取消的模型下载');
+}
+
 /* Load settings */
 async function getSettings() {
+  const revision = ++settingsLoadRevision;
   const s = await api('get_settings');
-  if (!s) return false;
+  if (!s || revision !== settingsLoadRevision) return false;
   const hk = document.getElementById('s-hotkey');
   const qh = document.getElementById('s-quick-collect-hotkey');
   const gif = document.getElementById('s-gif');
@@ -842,6 +1229,18 @@ async function getSettings() {
   if (to) to.checked = s.try_original_image === true;  // DeepSeek V4 Flash
   const cm = document.getElementById('s-copy-mode');
   if (cm) cm.value = String(s.copy_resize_mode ?? 1);
+  const smartSuggestion = document.getElementById('s-smart-suggestion');
+  const qqNativeDisabled = document.getElementById('s-qq-native-disabled');
+  const wechatNativeDisabled = document.getElementById('s-wechat-native-disabled');
+  const suggestionTriggerStrategy = document.getElementById('s-suggestion-trigger-strategy');
+  if (smartSuggestion) smartSuggestion.checked = s.smart_suggestion_enabled === true;
+  if (qqNativeDisabled) qqNativeDisabled.checked = s.qq_native_suggestion_disabled === true;
+  if (wechatNativeDisabled) wechatNativeDisabled.checked = s.wechat_native_suggestion_disabled === true;
+  if (suggestionTriggerStrategy) suggestionTriggerStrategy.value =
+    ['conservative', 'balanced', 'aggressive'].includes(s.suggestion_trigger_strategy)
+      ? s.suggestion_trigger_strategy : 'balanced';
+  renderSuggestionModelState(s);
+  if (!suggestionModelPollTimer) pollSuggestionModelProgress();
   const gm = document.getElementById('s-grouping-mode');
   if (gm) gm.value = s.grouping_mode === 'manual' ? 'manual' : 'auto';
   if (as) as.checked = s.auto_start === true;
@@ -1002,6 +1401,14 @@ async function saveSettings() {
   const auto_start = document.getElementById('s-auto-start')?.checked === true;
   const silent_start = document.getElementById('s-silent-start')?.checked === true;
   const system_notifications_enabled = document.getElementById('s-system-notifications')?.checked !== false;
+  const smart_suggestion_enabled = document.getElementById('s-smart-suggestion')?.checked === true;
+  const qq_native_suggestion_disabled = document.getElementById('s-qq-native-disabled')?.checked === true;
+  const wechat_native_suggestion_disabled = document.getElementById('s-wechat-native-disabled')?.checked === true;
+  const suggestion_trigger_strategy = document.getElementById('s-suggestion-trigger-strategy')?.value || 'balanced';
+  if (smart_suggestion_enabled && !qq_native_suggestion_disabled && !wechat_native_suggestion_disabled) {
+    showToast('请先确认已关闭 QQ 或微信的原生表情推荐');
+    return;
+  }
   let wechat_auto_sync_enabled = document.getElementById('s-wechat-auto-sync')?.checked === true;
   const qqnt_auto_sync_time = document.getElementById('s-qqnt-sync-time')?.value || '10:00';
   const wechat_auto_sync_accounts = Array.from(document.querySelectorAll('.s-wechat-sync-account:checked')).map(el => el.value);
@@ -1018,6 +1425,8 @@ async function saveSettings() {
     copy_resize_mode: copy_mode,
     grouping_mode,
     auto_start, silent_start, system_notifications_enabled,
+    smart_suggestion_enabled, qq_native_suggestion_disabled,
+    wechat_native_suggestion_disabled, suggestion_trigger_strategy,
     wechat_auto_sync_enabled, qqnt_auto_sync_time,
     wechat_auto_sync_accounts,
     ...sync
@@ -1025,6 +1434,10 @@ async function saveSettings() {
   if (result?.ok === false && result.error === 'hotkey_conflict') {
     await reloadPersistedHotkeys();
     showHotkeyRegistrationError(result);
+    return;
+  }
+  if (result?.ok === false && result.error === 'native_suggestion_confirmation_required') {
+    showToast('请先确认已关闭 QQ 或微信的原生表情推荐');
     return;
   }
   showToast(saveWarnings.length ? '设置已保存：' + saveWarnings.join('；') : '设置已保存');
@@ -1052,6 +1465,17 @@ async function resetSettings() {
     if (to) to.checked = false;
     const cm = document.getElementById('s-copy-mode');
     if (cm) cm.value = String(s.copy_resize_mode ?? 1);
+    const smartSuggestion = document.getElementById('s-smart-suggestion');
+    const qqNativeDisabled = document.getElementById('s-qq-native-disabled');
+    const wechatNativeDisabled = document.getElementById('s-wechat-native-disabled');
+    const suggestionTriggerStrategy = document.getElementById('s-suggestion-trigger-strategy');
+    if (smartSuggestion) smartSuggestion.checked = s.smart_suggestion_enabled === true;
+    if (qqNativeDisabled) qqNativeDisabled.checked = s.qq_native_suggestion_disabled === true;
+    if (wechatNativeDisabled) wechatNativeDisabled.checked = s.wechat_native_suggestion_disabled === true;
+    if (suggestionTriggerStrategy) suggestionTriggerStrategy.value =
+      ['conservative', 'balanced', 'aggressive'].includes(s.suggestion_trigger_strategy)
+        ? s.suggestion_trigger_strategy : 'balanced';
+    renderSuggestionModelState(s);
     const gm = document.getElementById('s-grouping-mode');
     if (gm) gm.value = s.grouping_mode === 'manual' ? 'manual' : 'auto';
     if (as) as.checked = s.auto_start === true;
@@ -1675,6 +2099,8 @@ async function refreshFavoriteSourceCounts() {
 }
 
 async function favoritesSyncNow() {
+  const selected = Array.from(document.querySelectorAll('.s-wechat-sync-account:checked')).map(el => el.value);
+  await loadWeChatSyncAccounts(selected);
   const wechat = Array.from(document.querySelectorAll('.s-wechat-sync-account:checked')).map(el => el.value);
   if (!wechat.length) {
     showToast('请至少选择一个微信同步账号');
@@ -1688,7 +2114,14 @@ async function favoritesSyncNow() {
     await api('save_settings', {
       wechat_auto_sync_accounts: wechat
     });
+    const fresh = await getWeChatSources();
+    const freshByPath = new Map((fresh.sources || []).map(source => [source.account?.path, source]));
     for (const accountPath of wechat) {
+      const source = freshByPath.get(accountPath);
+      if (!canSyncWeChatSource(source)) {
+        results.push((source?.account?.id || accountPath) + ': ' + describeWeChatBlocked(source, '微信同步'));
+        continue;
+      }
       status.textContent = '正在同步微信...';
       const synced = await api('sync_wechat_stickers', accountPath);
       const accountInput = Array.from(document.querySelectorAll('.s-wechat-sync-account')).find(el => el.value === accountPath);
@@ -1699,7 +2132,9 @@ async function favoritesSyncNow() {
         if ((synced.failed || 0) > 0) syncText += '，失败 ' + synced.failed;
         results.push(syncText);
       } else {
-        results.push(account.trim() + ': ' + ((synced && synced.reason) || '未完成'));
+        const state = synced && synced.status ? synced.status : '未完成';
+        const reason = synced && synced.reason ? '（' + synced.reason + '）' : '';
+        results.push(account.trim() + ': ' + state + reason);
       }
     }
     await refreshFavoriteSourceCounts();

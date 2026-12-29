@@ -122,6 +122,19 @@ nlohmann::json parse_manifest(const std::vector<unsigned char>& bytes) {
     }
 }
 
+std::vector<std::string> string_array(const nlohmann::json& value) {
+    std::vector<std::string> result;
+    if (!value.is_array()) {
+        return result;
+    }
+    for (const auto& item : value) {
+        if (item.is_string()) {
+            result.push_back(item.get<std::string>());
+        }
+    }
+    return result;
+}
+
 std::map<std::string, nlohmann::json> index_memes(
     const nlohmann::json& manifest) {
     std::map<std::string, nlohmann::json> result;
@@ -691,6 +704,20 @@ nlohmann::json SyncService::pull(std::optional<bool> remove_local) {
                 }
                 bytes_done += static_cast<long long>(bytes.size());
                 ++downloaded;
+            }
+            const auto local_row = database_.get_by_filename(filename);
+            const auto override = entry.value(
+                "suggestion_override", nlohmann::json::object());
+            if (!local_row.is_null() && override.is_object()) {
+                database_.set_suggestion_override(
+                    local_row.at("id").get<long long>(),
+                    override.value("disabled", false),
+                    string_array(override.value("trigger_phrases",
+                                                nlohmann::json::array())),
+                    string_array(override.value("excluded_phrases",
+                                                nlohmann::json::array())),
+                    string_array(override.value("contexts",
+                                                nlohmann::json::array())));
             }
             ++files_done;
             set_state({{"files_done", files_done},

@@ -85,6 +85,30 @@ int main() {
         return 5;
     }
 
+    const auto first_meme = database.search("", {}, std::nullopt, false,
+                                            std::nullopt, 0, 1)
+                                .at(0);
+    database.set_suggestion_override(
+        first_meme.at("id"), true, {"manual-trigger"}, {"manual-exclude"},
+        {"manual-context"});
+    const auto with_override =
+        ohmymeme::build_manifest(database, root / "cache", path);
+    const auto filename = first_meme.at("filename").get<std::string>();
+    const auto found_meme = std::find_if(
+        with_override.at("memes").begin(), with_override.at("memes").end(),
+        [&filename](const auto& meme) {
+            return meme.at("filename").get<std::string>() == filename;
+        });
+    if (found_meme == with_override.at("memes").end() ||
+        !found_meme->contains("suggestion_override") ||
+        found_meme->at("suggestion_override") !=
+            nlohmann::json{{"disabled", true},
+                           {"trigger_phrases", {"manual-trigger"}},
+                           {"excluded_phrases", {"manual-exclude"}},
+                           {"contexts", {"manual-context"}}}) {
+        return 6;
+    }
+
     std::filesystem::remove_all(root, error);
     return 0;
 }

@@ -23,6 +23,7 @@ struct NetworkApiCallbacks {
     std::function<void(const std::string&, const std::string&)> log;
     std::function<std::filesystem::path()> choose_log_output;
     std::function<nlohmann::json()> diagnostic_state;
+    std::function<void()> memes_changed;
 };
 
 // Binds connectivity to both windows and browser-image helpers to the main UI.

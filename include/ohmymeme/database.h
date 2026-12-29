@@ -13,6 +13,34 @@ struct sqlite3;
 
 namespace ohmymeme {
 
+struct SuggestionKeywordRecord {
+    long long meme_id = 0;
+    std::string keyword;
+    std::string normalized_keyword;
+    std::string intent;
+    std::string source;
+    double confidence = 0.0;
+    std::string model_id;
+};
+
+struct SuggestionOverride {
+    long long meme_id = 0;
+    bool disabled = false;
+    std::vector<std::string> trigger_phrases;
+    std::vector<std::string> excluded_phrases;
+    std::vector<std::string> contexts;
+};
+
+struct SuggestionSemanticDocument {
+    long long meme_id = 0;
+    std::string file_hash;
+    std::string pipeline_version;
+    std::string model_contract;
+    nlohmann::json document = nlohmann::json::object();
+    double confidence = 0.0;
+    std::string failure_reason;
+};
+
 class Database {
 public:
     explicit Database(const std::filesystem::path& path);
@@ -114,6 +142,47 @@ public:
     [[nodiscard]] nlohmann::json get_by_filename(
         const std::string& filename) const;
     [[nodiscard]] nlohmann::json all(int offset = 0, int limit = 100) const;
+
+    // Returns read-only name, tag, favorite, and recent-use suggestion inputs.
+    [[nodiscard]] nlohmann::json recommendation_candidates(
+        const std::string& text) const;
+
+    // Returns visible image identities for the separate embedding index.
+    [[nodiscard]] nlohmann::json embedding_sources() const;
+
+    // Atomically replaces model-derived suggestion keywords.
+    void replace_suggestion_keywords(
+        const std::string& model_id,
+        const std::vector<SuggestionKeywordRecord>& records);
+    [[nodiscard]] std::vector<SuggestionKeywordRecord> suggestion_keywords()
+        const;
+    [[nodiscard]] std::vector<SuggestionKeywordRecord>
+    suggestion_keywords_for_phrase(const std::string& normalized_phrase) const;
+    void record_suggestion_trigger(const std::string& normalized_phrase);
+    void record_suggestion_success(const std::string& phrase,
+                                   const std::string& normalized_phrase,
+                                   const std::string& intent,
+                                   long long meme_id,
+                                   const std::string& file_hash,
+                                   const std::string& model_id,
+                                   const std::string& client_kind);
+    [[nodiscard]] int suggestion_success_count(
+        const std::string& normalized_phrase, long long meme_id) const;
+    void set_suggestion_index_meta(const std::string& key,
+                                   const std::string& value);
+    [[nodiscard]] std::string suggestion_index_meta(
+        const std::string& key) const;
+    void set_suggestion_override(
+        long long meme_id, bool disabled,
+        const std::vector<std::string>& trigger_phrases,
+        const std::vector<std::string>& excluded_phrases,
+        const std::vector<std::string>& contexts);
+    [[nodiscard]] std::vector<SuggestionOverride> suggestion_overrides() const;
+    void upsert_suggestion_semantic_document(
+        const SuggestionSemanticDocument& document);
+    [[nodiscard]] std::optional<SuggestionSemanticDocument>
+    suggestion_semantic_document(long long meme_id) const;
+    [[nodiscard]] std::size_t suggestion_semantic_document_count() const;
 
     // Returns one complete automatic system collection in its local order.
     [[nodiscard]] nlohmann::json system_memes(bool animated) const;

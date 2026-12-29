@@ -8,10 +8,15 @@ const html = fs.readFileSync(
 );
 
 const required = [
-  "const memePageSize = 100",
+  "const memePageSize = 60",
+  "activeCollection = data.active_collection_id",
+  "memes = data.items || data.memes || []",
+  "memePageHasMore = data.has_more === true",
   "loadMoreMemes()",
   "memePageOffset",
   "memePageHasMore",
+  "function appendGridItems(items)",
+  "appendGridItems(page)",
   "collectionBar.addEventListener('pointerdown'",
   "collectionBar.addEventListener('pointermove'",
   "collectionBar.addEventListener('wheel'",
@@ -28,6 +33,20 @@ for (const marker of required) {
 
 if (!/api\('search_memes',[\s\S]*memePageOffset,[\s\S]*memePageSize/.test(html)) {
   throw new Error('search_memes is not called with pagination arguments');
+}
+
+const initStart = html.indexOf("document.addEventListener('DOMContentLoaded'");
+const initEnd = html.indexOf("setInterval(checkUpdateAndPrompt", initStart);
+if (initStart < 0 || initEnd < 0) {
+  throw new Error('main WebUI startup block is missing');
+}
+const initBlock = html.slice(initStart, initEnd);
+const initialDataEnd = initBlock.indexOf("document.getElementById('loading').classList.add('hidden')");
+if (initialDataEnd < 0) {
+  throw new Error('initial data phase is missing');
+}
+if (initBlock.slice(0, initialDataEnd).includes('selectDefaultCollection()')) {
+  throw new Error('initial data performs a second default-collection query');
 }
 
 const dragStart = html.indexOf('let collectionBarDrag = null;');

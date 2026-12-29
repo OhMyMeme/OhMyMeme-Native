@@ -3,6 +3,7 @@
 #include "ohmymeme/bridge_dispatcher.h"
 
 #include <filesystem>
+#include <functional>
 
 namespace ohmymeme {
 
@@ -13,6 +14,11 @@ struct DataApiPaths {
     std::filesystem::path cache;
     std::filesystem::path thumbnails;
     std::filesystem::path manifest;
+};
+
+struct DataApiCallbacks {
+    std::function<void(long long)> meme_deleted;
+    std::function<void()> suggestion_metadata_changed;
 };
 
 // Returns hidden virtual and real collections for settings restoration.
@@ -26,6 +32,7 @@ struct DataApiPaths {
 
 // Binds database-backed main-window methods with Python-compatible JSON shapes.
 void bind_data_api(BridgeDispatcher& bridge, Database& database,
-                   SettingsStore& settings, const DataApiPaths& paths);
+                   SettingsStore& settings, const DataApiPaths& paths,
+                   const DataApiCallbacks& callbacks = {});
 
 }  // namespace ohmymeme

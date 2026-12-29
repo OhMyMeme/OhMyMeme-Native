@@ -43,6 +43,14 @@ struct SettingsApiCallbacks {
     std::function<BridgeDispatcher::Json()> get_hidden_collections;
     std::function<BridgeDispatcher::Json(long long, bool)> set_collection_hidden;
     std::function<void()> reset_collection_visibility;
+    std::function<BridgeDispatcher::Json()> delete_suggestion_model;
+    std::function<BridgeDispatcher::Json()> rebuild_suggestion_index;
+    std::function<BridgeDispatcher::Json()> get_suggestion_model_progress;
+    std::function<BridgeDispatcher::Json()> cancel_suggestion_model_download;
+    std::function<BridgeDispatcher::Json()> stop_suggestion_index_build;
+    std::function<BridgeDispatcher::Json()> recheck_suggestion_build_resources;
+    std::function<BridgeDispatcher::Json()> release_suggestion_model_memory;
+    std::function<void(bool enabled, bool newly_enabled)> suggestion_settings_changed;
 };
 
 enum class SettingsApiSurface { Main, Settings };

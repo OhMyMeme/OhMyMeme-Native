@@ -16,6 +16,8 @@ int main() {
     ohmymeme::Database database(root / "memes.db");
     ohmymeme::BridgeDispatcher bridge;
     ohmymeme::InputApiCallbacks callbacks;
+    int meme_changes = 0;
+    callbacks.memes_changed = [&] { ++meme_changes; };
     callbacks.select_files = [fixture_root] {
         return std::vector<std::filesystem::path>{fixture_root / "cache" /
                                                   "a.png"};
@@ -38,7 +40,8 @@ int main() {
     };
     const auto imported = invoke("import_memes");
     const auto count_after_import = database.count();
-    if (imported.at("result") != true || count_after_import != 1) {
+    if (imported.at("result") != true || count_after_import != 1 ||
+        meme_changes != 1) {
         return 1;
     }
     const auto clipboard = invoke("import_from_clipboard").at("result");

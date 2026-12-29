@@ -171,8 +171,9 @@ if (-not (Test-Path -LiteralPath $settingsProbe -PathType Leaf) -or
     throw "Release settings probe or legacy fixture is missing."
 }
 $installerItem = Get-Item -LiteralPath $installerPath
-if ($installerItem.Length -gt 33888634) {
-    throw "Installer exceeds the Python baseline size."
+$maximumGpuInstallerBytes = 1610612736
+if ($installerItem.Length -gt $maximumGpuInstallerBytes) {
+    throw "GPU installer exceeds the 1.5 GiB release size limit."
 }
 if ([IO.Path]::GetFileName($installerPath) -ne
     "OhMyMemeNative-$version-setup.exe") {

@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "pipeline_version": "multimodal-v2.0.0",
+  "models": [
+    {
+      "role": "ocr",
+      "model_id": "PP-OCRv6-medium-det-rec-onnx",
+      "revision": "det:61323801669c338b7891481ec7bac61ce31b576a;rec:50c7eacafc52fa7bcf4194e8cd08e46f8558504b",
+      "source_url": "https://huggingface.co/PaddlePaddle",
+      "license": "Apache-2.0",
+      "quantization": "fp32",
+      "files": [
+        {
+          "path": "multimodal/ocr/det/inference.onnx",
+          "url": "https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_det_onnx/resolve/61323801669c338b7891481ec7bac61ce31b576a/inference.onnx?download=true",
+          "size": 62032837,
+          "sha256": "eb13b44b25bb36f89528b68720af8a61d9cf381176107f465db1757b65d086e1"
+        },
+        {
+          "path": "multimodal/ocr/det/inference.yml",
+          "url": "https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_det_onnx/resolve/61323801669c338b7891481ec7bac61ce31b576a/inference.yml?download=true",
+          "size": 886,
+          "sha256": "7298d5ead546584af2504d03355f881ac7a7bc0eb1e282d3e159277c1d0af871"
+        },
+        {
+          "path": "multimodal/ocr/rec/inference.onnx",
+          "url": "https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx/resolve/50c7eacafc52fa7bcf4194e8cd08e46f8558504b/inference.onnx?download=true",
+          "size": 76554979,
+          "sha256": "9c09abf0957f7968c7586464b7397b84ad2387a0497a351af40e9acc71b673ba"
+        },
+        {
+          "path": "multimodal/ocr/rec/inference.yml",
+          "url": "https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx/resolve/50c7eacafc52fa7bcf4194e8cd08e46f8558504b/inference.yml?download=true",
+          "size": 150580,
+          "sha256": "991b700facf5b50a7de193468207d5f4255b538dde0d312ae3b7c7a9b6873129"
+        }
+      ],
+      "inputs": ["x"],
+      "outputs": ["fetch_name_0", "fetch_name_0"],
+      "providers": ["cuda", "directml", "cpu"]
+    },
+    {
+      "role": "visual",
+      "model_id": "siglip2-so400m-patch14-384-int8",
+      "revision": "8ecf3f2bbb135bec33f4bb721c11479bf6a8a254",
+      "source_url": "https://huggingface.co/onnx-community/siglip2-so400m-patch14-384-ONNX/resolve/8ecf3f2bbb135bec33f4bb721c11479bf6a8a254",
+      "license": "Apache-2.0",
+      "quantization": "int8",
+      "files": [
+        {"path":"multimodal/visual/vision_model_int8.onnx","url":"https://huggingface.co/onnx-community/siglip2-so400m-patch14-384-ONNX/resolve/8ecf3f2bbb135bec33f4bb721c11479bf6a8a254/onnx/vision_model_int8.onnx?download=true","size":434199287,"sha256":"75aafa7f17d15cf3c7ab9335ac87832f7e01b7391fdfa33263d4b1e80eff51ce"},
+        {"path":"multimodal/visual/config.json","url":"https://huggingface.co/onnx-community/siglip2-so400m-patch14-384-ONNX/resolve/8ecf3f2bbb135bec33f4bb721c11479bf6a8a254/config.json?download=true","size":904,"sha256":"a06efa304278d8435be83df2801fa76f2b0ba471202d0bb7dea20aec35d41f93"},
+        {"path":"multimodal/visual/preprocessor_config.json","url":"https://huggingface.co/onnx-community/siglip2-so400m-patch14-384-ONNX/resolve/8ecf3f2bbb135bec33f4bb721c11479bf6a8a254/preprocessor_config.json?download=true","size":394,"sha256":"fb2817d3523ca3b666c859f15320c7138416bc38ffc515e2963f78c868c51c90"}
+      ],
+      "inputs": ["pixel_values"],
+      "outputs": ["pooler_output"],
+      "providers": ["cuda", "directml", "cpu"]
+    },
+    {
+      "role": "vlm",
+      "model_id": "Qwen3-VL-4B-Instruct-cuda-int4-rtn-block-32",
+      "revision": "3b76cbc8c52439369979d4495ce803abf9d3681a",
+      "source_url": "https://huggingface.co/onnx-community/Qwen3-VL-4B-Instruct-ONNX/resolve/3b76cbc8c52439369979d4495ce803abf9d3681a/onnxruntime/cuda/cuda-int4-rtn-block-32",
+      "license": "Apache-2.0",
+      "quantization": "int4-rtn-block-32",
+      "files": [
+        {"path":"multimodal/vlm/embedding.onnx","url":"https://huggingface.co/onnx-community/Qwen3-VL-4B-Instruct-ONNX/resolve/3b76cbc8c52439369979d4495ce803abf9d3681a/onnxruntime/cuda/cuda-int4-rtn-block-32/embedding.onnx?download=true","size":2502,"sha256":"1c3bd5d9a265d5102b465015c8d8e6652b2b577b846a9e1dc2ed9bd90c77f199"},
+        {"path":"multimodal/vlm/embedding.onnx.data","url":"https://huggingface.co/onnx-community/Qwen3-VL-4B-Instruct-ONNX/resolve/3b76cbc8c52439369979d4495ce803abf9d3681a/onnxruntime/cuda/cuda-int4-rtn-block-32/embedding.onnx.data?download=true","size":777912320,"sha256":"894430cf9d1953269a321711869f694f40e57bf08ed8d3feb3a0c189e202334a"},
+        {"path":"multimodal/vlm/text.onnx","url":"https://huggingface.co/onnx-community/Qwen3-VL-4B-Instruct-ONNX/resolve/3b76cbc8c52439369979d4495ce803abf9d3681a/onnxruntime/cuda/cuda-int4-rtn-block-32/text.onnx?download=true","size":1546307,"sha256":"c236377764cfa01761ebf6de2a4f934059b2d5aebd98d659975434a4198208c0"},
+        {"path":"multimodal/vlm/text.onnx.data","url":"https://huggingface.co/onnx-community/Qwen3-VL-4B-Instruct-ONNX/resolve/3b76cbc8c52439369979d4495ce803abf9d3681a/onnxruntime/cuda/cuda-int4-rtn-block-32/text.onnx.data?download=true","size":2265088000,"sha256":"33ab8fdf1eb997ccc86bbaa7cb3a55dc5a6961a09c4fe3dec34fdc880f59da13"},
+        {"path":"multimodal/vlm/vision.onnx","url":"https://huggingface.co/onnx-community/Qwen3-VL-4B-Instruct-ONNX/resolve/3b76cbc8c52439369979d4495ce803abf9d3681a/onnxruntime/cuda/cuda-int4-rtn-block-32/vision.onnx?download=true","size":253624,"sha256":"7a9fcbbca106ad9e6f9e41ac3e31a6c673b799a4192dd68a7868c5bbdd76d1e5"},
+        {"path":"multimodal/vlm/vision.onnx.data","url":"https://huggingface.co/onnx-community/Qwen3-VL-4B-Instruct-ONNX/resolve/3b76cbc8c52439369979d4495ce803abf9d3681a/onnxruntime/cuda/cuda-int4-rtn-block-32/vision.onnx.data?download=true","size":667229184,"sha256":"7d06ee779de1bb4974d3dc97728577a834a3d78237f477d17aab676528c56a44"},
+        {"path":"multimodal/vlm/config.json","url":"https://huggingface.co/onnx-community/Qwen3-VL-4B-Instruct-ONNX/resolve/3b76cbc8c52439369979d4495ce803abf9d3681a/onnxruntime/cuda/cuda-int4-rtn-block-32/config.json?download=true","size":1530,"sha256":"3bf41aea4ace4e20cb28d9f0d557fd2c53517ef6633cc1e57f49b7685859e512"},
+        {"path":"multimodal/vlm/genai_config.json","url":"https://huggingface.co/onnx-community/Qwen3-VL-4B-Instruct-ONNX/resolve/3b76cbc8c52439369979d4495ce803abf9d3681a/onnxruntime/cuda/cuda-int4-rtn-block-32/genai_config.json?download=true","size":3416,"sha256":"e7c4554c261442164c9335ac41e977d632b1cfc0d895909621137f4e60613883"},
+        {"path":"multimodal/vlm/generation_config.json","url":"https://huggingface.co/onnx-community/Qwen3-VL-4B-Instruct-ONNX/resolve/3b76cbc8c52439369979d4495ce803abf9d3681a/onnxruntime/cuda/cuda-int4-rtn-block-32/generation_config.json?download=true","size":241,"sha256":"6dc1a77ae6a62183c362e9cca4712de11a5278ef730f2be47da55662732a67ce"},
+        {"path":"multimodal/vlm/processor_config.json","url":"https://huggingface.co/onnx-community/Qwen3-VL-4B-Instruct-ONNX/resolve/3b76cbc8c52439369979d4495ce803abf9d3681a/onnxruntime/cuda/cuda-int4-rtn-block-32/processor_config.json?download=true","size":1529,"sha256":"8d6352783ece74a807d3b3ba4f11f97874d6e0c098be8383b322c2c8d7fb93c3"},
+        {"path":"multimodal/vlm/tokenizer.json","url":"https://huggingface.co/onnx-community/Qwen3-VL-4B-Instruct-ONNX/resolve/3b76cbc8c52439369979d4495ce803abf9d3681a/onnxruntime/cuda/cuda-int4-rtn-block-32/tokenizer.json?download=true","size":12180127,"sha256":"50d6fedc69f49013248f12956b572a7eea1dc248e22e02994a6d18345d1a9466"},
+        {"path":"multimodal/vlm/tokenizer_config.json","url":"https://huggingface.co/onnx-community/Qwen3-VL-4B-Instruct-ONNX/resolve/3b76cbc8c52439369979d4495ce803abf9d3681a/onnxruntime/cuda/cuda-int4-rtn-block-32/tokenizer_config.json?download=true","size":665,"sha256":"a514bad7480779b076e74e991bbeaee8dc57f3ba813750129ceb6230a88e50c4"},
+        {"path":"multimodal/vlm/chat_template.jinja","url":"https://huggingface.co/onnx-community/Qwen3-VL-4B-Instruct-ONNX/resolve/3b76cbc8c52439369979d4495ce803abf9d3681a/onnxruntime/cuda/cuda-int4-rtn-block-32/chat_template.jinja?download=true","size":5292,"sha256":"3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4"}
+      ],
+      "inputs": ["images", "prompt"],
+      "outputs": ["generated_text"],
+      "providers": ["cuda", "directml", "cpu"]
+    },
+    {
+      "role": "fusion",
+      "model_id": "onnx-community-bge-m3-int8",
+      "revision": "25b9af8e87a38eb120cfe87125383677b9cd309e",
+      "source_url": "https://huggingface.co/onnx-community/bge-m3-ONNX/resolve/25b9af8e87a38eb120cfe87125383677b9cd309e",
+      "license": "MIT",
+      "quantization": "int8",
+      "files": [
+        {"path":"multimodal/fusion/model_int8.onnx","url":"https://huggingface.co/onnx-community/bge-m3-ONNX/resolve/25b9af8e87a38eb120cfe87125383677b9cd309e/onnx/model_int8.onnx?download=true","size":568479395,"sha256":"2237f770aad5c71bbc1fc2d361a57f9a37400574cc9eff32626f0cdb49234730"},
+        {"path":"multimodal/fusion/tokenizer.json","url":"https://huggingface.co/onnx-community/bge-m3-ONNX/resolve/25b9af8e87a38eb120cfe87125383677b9cd309e/tokenizer.json?download=true","size":17082799,"sha256":"249df0778f236f6ece390de0de746838ef25b9d6954b68c2ee71249e0a9d8fd4"},
+        {"path":"multimodal/fusion/tokenizer_config.json","url":"https://huggingface.co/onnx-community/bge-m3-ONNX/resolve/25b9af8e87a38eb120cfe87125383677b9cd309e/tokenizer_config.json?download=true","size":1203,"sha256":"b87c8703482b0300d3da30e201519aa641f6a450f5eb5bf1e624afbf70c74d80"},
+        {"path":"multimodal/fusion/config.json","url":"https://huggingface.co/onnx-community/bge-m3-ONNX/resolve/25b9af8e87a38eb120cfe87125383677b9cd309e/config.json?download=true","size":658,"sha256":"70dae5884ced999af00244f776ac9eaa71538d68497d3d6a6091e0318cd32905"}
+      ],
+      "inputs": ["input_ids", "attention_mask"],
+      "outputs": ["last_hidden_state"],
+      "providers": ["cuda", "directml", "cpu"]
+    },
+    {
+      "role": "runtime_text",
+      "model_id": "Xenova-bge-small-zh-v1.5-int8",
+      "revision": "75c43b069aac4d136ba6bc1122f995fedcfd2781",
+      "source_url": "https://huggingface.co/Xenova/bge-small-zh-v1.5/resolve/75c43b069aac4d136ba6bc1122f995fedcfd2781",
+      "license": "MIT",
+      "quantization": "int8",
+      "files": [
+        {"path":"runtime-text/model_int8.onnx","url":"https://huggingface.co/Xenova/bge-small-zh-v1.5/resolve/75c43b069aac4d136ba6bc1122f995fedcfd2781/onnx/model_int8.onnx?download=true","size":23903394,"sha256":"b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5"},
+        {"path":"runtime-text/vocab.txt","url":"https://huggingface.co/Xenova/bge-small-zh-v1.5/resolve/75c43b069aac4d136ba6bc1122f995fedcfd2781/vocab.txt?download=true","size":109540,"sha256":"45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"}
+      ],
+      "inputs": ["input_ids", "attention_mask", "token_type_ids"],
+      "outputs": ["last_hidden_state"],
+      "providers": ["cuda", "directml", "cpu"]
+    }
+  ]
+}

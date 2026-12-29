@@ -42,7 +42,7 @@ vm.createContext(context);
 vm.runInContext(`
   let memes = [], activeTags = new Set(), activeCollection = -1;
   let memeRefreshSequence = 0;
-  const memePageSize = 100;
+  const memePageSize = 60;
   let memePageOffset = 0;
   let memePageHasMore = true;
   let memePageLoading = false;

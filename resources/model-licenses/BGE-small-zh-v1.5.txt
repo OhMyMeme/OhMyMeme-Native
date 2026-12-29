@@ -1,0 +1,35 @@
+BGE-small-zh-v1.5 model notice
+
+Packaged model: Xenova/bge-small-zh-v1.5
+Pinned revision: 75c43b069aac4d136ba6bc1122f995fedcfd2781
+Base model: BAAI/bge-small-zh-v1.5
+Base model revision: 7999e1d3359715c523056ef9478215996d62a620
+Model file: onnx/model_int8.onnx
+Model SHA-256: B9837C19CE154FF0726D398EE77ABBC03A7FAF0476C6F93016C84E531BE7EBB5
+Vocabulary SHA-256: 45BBAC6B341C319ADC98A532532882E91A9CEFC0329AA57BAC9AE761C27B291C
+
+The Xenova repository identifies BAAI/bge-small-zh-v1.5 as its base model and
+provides the ONNX weights for Transformers.js compatibility. The BAAI model
+card declares the model under the MIT license.
+
+MIT License
+
+Copyright (c) 2023 BAAI
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

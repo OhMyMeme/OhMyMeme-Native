@@ -41,9 +41,13 @@ int main() {
             return 2;
         }
         const std::set<std::string> tables = {
-            "collections",      "favorites",  "meme_collections",
-            "meme_tags",       "memes",      "recent_uses",
-            "system_meme_orders", "tags",
+            "collections",             "favorites",
+            "meme_collections",        "meme_tags",
+            "memes",                   "recent_uses",
+             "suggestion_feedback",     "suggestion_index_meta",
+             "suggestion_keywords",     "suggestion_phrase_stats",
+             "suggestion_overrides",    "suggestion_semantic_documents",
+             "system_meme_orders",      "tags",
         };
         if (database.table_names() != tables) {
             return 3;
@@ -75,7 +79,7 @@ int main() {
 
     {
         ohmymeme::Database reopened(path);
-        if (reopened.table_names().size() != 8 ||
+        if (reopened.table_names().size() != 14 ||
             !reopened.foreign_keys_enabled()) {
             return 8;
         }

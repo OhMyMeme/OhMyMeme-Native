@@ -221,7 +221,7 @@ Json visible_collections(Database& database, SettingsStore& settings) {
 }
 
 Json search_result(Database& database, SettingsStore& settings,
-                   const Json& args) {
+                    const Json& args) {
     if (args.size() > 5) {
         throw std::invalid_argument("search_memes accepts at most five arguments");
     }
@@ -281,6 +281,35 @@ Json search_result(Database& database, SettingsStore& settings,
                         settings.get().value("auto_play_gif", true));
 }
 
+long long initial_collection_id(const Json& collections, const Json& config) {
+    for (const auto& collection : collections) {
+        if (collection.at("id") == -3 && collection.value("count", 0) > 0) {
+            return -3;
+        }
+    }
+    const auto preferred =
+        config.value("grouping_mode", "auto") == "manual" ? -1LL : -4LL;
+    for (const auto& collection : collections) {
+        if (collection.at("id") == preferred) {
+            return preferred;
+        }
+    }
+    if (!collections.empty()) {
+        return collections.at(0).at("id").get<long long>();
+    }
+    return -1;
+}
+
+long long collection_count(const Json& collections, long long collection_id,
+                           Database& database) {
+    for (const auto& collection : collections) {
+        if (collection.at("id") == collection_id) {
+            return collection.value("count", 0LL);
+        }
+    }
+    return collection_id == -1 ? database.count("") : 0;
+}
+
 }  // namespace
 
 BridgeDispatcher::Json hidden_collections(Database& database,
@@ -335,7 +364,8 @@ BridgeDispatcher::Json set_collection_hidden(Database& database,
 }
 
 void bind_data_api(BridgeDispatcher& bridge, Database& database,
-                   SettingsStore& settings, const DataApiPaths& paths) {
+                   SettingsStore& settings, const DataApiPaths& paths,
+                   const DataApiCallbacks& callbacks) {
     bridge.bind("search_memes", [&database, &settings](const Json& args) {
         return search_result(database, settings, args);
     });
@@ -363,10 +393,22 @@ void bind_data_api(BridgeDispatcher& bridge, Database& database,
     });
     bridge.bind("get_init_data", [&database, &settings](const Json& args) {
         require_size(args, 0, "get_init_data");
-        return Json{{"memes", format_memes(database, database.search(),
-                                            settings.get().value("auto_play_gif", true))},
+        constexpr int page_size = 60;
+        const auto config = settings.get();
+        const auto collections = visible_collections(database, settings);
+        const auto active_collection_id =
+            initial_collection_id(collections, config);
+        const auto items = search_result(
+            database, settings,
+            Json::array({"", Json::array(), active_collection_id, 0, page_size}));
+        const auto total =
+            collection_count(collections, active_collection_id, database);
+        return Json{{"active_collection_id", active_collection_id},
+                    {"items", items},
+                    {"memes", items},
+                    {"has_more", total > static_cast<long long>(items.size())},
                     {"tags", database.all_tags()},
-                    {"collections", visible_collections(database, settings)}};
+                    {"collections", collections}};
     });
     bridge.bind("toggle_favorite", [&database](const Json& args) {
         require_size(args, 1, "toggle_favorite");
@@ -391,7 +433,60 @@ void bind_data_api(BridgeDispatcher& bridge, Database& database,
             return Json(false);
         }
     });
-    bridge.bind("delete_meme", [&database, &paths](const Json& args) {
+    bridge.bind("get_meme_suggestion_semantics",
+                [&database](const Json& args) {
+                    require_size(args, 1,
+                                 "get_meme_suggestion_semantics");
+                    const auto meme_id = args.at(0).get<long long>();
+                    if (meme_id <= 0 || database.get_by_id(meme_id).is_null()) {
+                        return Json{{"ok", false},
+                                    {"error", "meme_not_found"}};
+                    }
+                    for (const auto& item : database.suggestion_overrides()) {
+                        if (item.meme_id == meme_id) {
+                            return Json{{"ok", true},
+                                        {"meme_id", meme_id},
+                                        {"disabled", item.disabled},
+                                        {"trigger_phrases",
+                                         item.trigger_phrases},
+                                        {"contexts", item.contexts},
+                                        {"excluded_phrases",
+                                         item.excluded_phrases}};
+                        }
+                    }
+                    return Json{{"ok", true},
+                                {"meme_id", meme_id},
+                                {"disabled", false},
+                                {"trigger_phrases", Json::array()},
+                                {"contexts", Json::array()},
+                                {"excluded_phrases", Json::array()}};
+                });
+    bridge.bind("save_meme_suggestion_semantics",
+                [&database, &paths, callbacks](const Json& args) {
+                    require_size(args, 5,
+                                 "save_meme_suggestion_semantics");
+                    const auto meme_id = args.at(0).get<long long>();
+                    if (meme_id <= 0 || database.get_by_id(meme_id).is_null()) {
+                        return Json{{"ok", false},
+                                    {"error", "meme_not_found"}};
+                    }
+                    if (!args.at(1).is_boolean()) {
+                        throw std::invalid_argument(
+                            "disabled must be a boolean");
+                    }
+                    const auto trigger_phrases = string_list(args.at(2));
+                    const auto contexts = string_list(args.at(3));
+                    const auto excluded_phrases = string_list(args.at(4));
+                    database.set_suggestion_override(
+                        meme_id, args.at(1).get<bool>(), trigger_phrases,
+                        excluded_phrases, contexts);
+                    build_manifest(database, paths.cache, paths.manifest);
+                    if (callbacks.suggestion_metadata_changed) {
+                        callbacks.suggestion_metadata_changed();
+                    }
+                    return Json{{"ok", true}};
+                });
+    bridge.bind("delete_meme", [&database, &paths, callbacks](const Json& args) {
         require_size(args, 1, "delete_meme");
         const auto id = args.at(0).get<long long>();
         const auto row = database.get_by_id(id);
@@ -414,6 +509,9 @@ void bind_data_api(BridgeDispatcher& bridge, Database& database,
             }
         }
         database.delete_meme(id);
+        if (callbacks.meme_deleted) {
+            callbacks.meme_deleted(id);
+        }
         build_manifest(database, paths.cache, paths.manifest);
         return Json(true);
     });

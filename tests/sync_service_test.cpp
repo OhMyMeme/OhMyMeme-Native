@@ -132,6 +132,9 @@ int main() {
     }
     const auto collection = database.create_collection("Shared");
     database.add_to_collection(imported.at("ids").at(0), collection);
+    database.set_suggestion_override(
+        imported.at("ids").at(0), true, {"manual-trigger"},
+        {"manual-exclude"}, {"manual-context"});
 
     auto backend = std::make_shared<ohmymeme::MemorySyncBackend>();
     ohmymeme::SyncService service(
@@ -176,6 +179,17 @@ int main() {
         database.collections().empty() ||
         database.count("", database.collections().at(0).at("id")) != 1) {
         return 7;
+    }
+    const auto restored_overrides = database.suggestion_overrides();
+    if (restored_overrides.size() != 1 ||
+        !restored_overrides.front().disabled ||
+        restored_overrides.front().trigger_phrases !=
+            std::vector<std::string>{"manual-trigger"} ||
+        restored_overrides.front().excluded_phrases !=
+            std::vector<std::string>{"manual-exclude"} ||
+        restored_overrides.front().contexts !=
+            std::vector<std::string>{"manual-context"}) {
+        return 38;
     }
 
     const auto status = service.check_status();

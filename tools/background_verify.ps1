@@ -5,6 +5,7 @@ param(
     [string]$TestRegex = "",
     [ValidateRange(30, 7200)]
     [int]$TimeoutSeconds = 1800,
+    [switch]$Fresh,
     [switch]$SkipBuild,
     [switch]$SkipTests
 )
@@ -152,6 +153,20 @@ function Get-MsvcEnvironment {
 }
 
 $msvcEnvironment = Get-MsvcEnvironment
+if ($Fresh) {
+    $buildRoot = [IO.Path]::GetFullPath((Join-Path $repository "build"))
+    $presetRoot = [IO.Path]::GetFullPath(
+        (Join-Path $repository ("build\" + $preset))
+    )
+    if (-not $presetRoot.StartsWith($buildRoot + [IO.Path]::DirectorySeparatorChar,
+                                    [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Fresh build path escaped the repository build directory."
+    }
+    if (Test-Path -LiteralPath $presetRoot) {
+        Remove-Item -LiteralPath $presetRoot -Recurse -Force
+    }
+}
+Invoke-BackgroundProcess $cmake "--preset $preset" $msvcEnvironment
 if (-not $SkipBuild) {
     $arguments = "--build --preset $preset"
     if ($Target) {

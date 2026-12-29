@@ -109,7 +109,10 @@ int main(int argc, char** argv) {
             defaults.at("wechat_auto_sync_enabled") != false ||
             defaults.at("wechat_auto_sync_accounts") != nlohmann::json::array() ||
             defaults.at("wechat_last_auto_sync_date") != "" ||
-            defaults.at("system_notifications_enabled") != true) {
+            defaults.at("system_notifications_enabled") != true ||
+            defaults.at("smart_suggestion_enabled") != false ||
+            defaults.at("qq_native_suggestion_disabled") != false ||
+            defaults.at("wechat_native_suggestion_disabled") != false) {
             return 1;
         }
 

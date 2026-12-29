@@ -171,6 +171,9 @@ void bind_input_api(BridgeDispatcher& bridge, Database& database,
                                        records_from_paths(paths), std::nullopt,
                                        options);
         build_manifest(database, cache_directory, manifest_path);
+        if (callbacks.memes_changed) {
+            callbacks.memes_changed();
+        }
         return BridgeDispatcher::Json(true);
     });
     bridge.bind("import_folder",
@@ -194,6 +197,9 @@ void bind_input_api(BridgeDispatcher& bridge, Database& database,
                         std::nullopt, options);
                     if (result.value("imported", 0U) > 0) {
                         build_manifest(database, cache_directory, manifest_path);
+                        if (callbacks.memes_changed) {
+                            callbacks.memes_changed();
+                        }
                     }
                     return BridgeDispatcher::Json{
                         {"ok", true},
@@ -228,6 +234,9 @@ void bind_input_api(BridgeDispatcher& bridge, Database& database,
                     }
                     if (result.at("imported").get<long long>() > 0) {
                         build_manifest(database, cache_directory, manifest_path);
+                        if (callbacks.memes_changed) {
+                            callbacks.memes_changed();
+                        }
                     }
                     if (result.at("ids").empty()) {
                         return BridgeDispatcher::Json{{"ok", true},

@@ -17,6 +17,7 @@ struct InputApiCallbacks {
     std::function<std::filesystem::path()> select_directory;
     std::function<std::vector<std::filesystem::path>()> clipboard_files;
     std::function<void()> cleanup_clipboard_files;
+    std::function<void()> memes_changed;
 };
 
 // Binds dialog and clipboard imports to the shared atomic import service.

@@ -42,6 +42,9 @@ int main() {
         ++queued_calls;
         return nlohmann::json{{"ok", true}, {"downloaded", 1}};
     });
+    bridge.bind("get_settings", [&](const auto&) {
+        return nlohmann::json{{"ok", true}, {"responsive", true}};
+    });
 
     auto dispatcher = std::make_unique<ohmymeme::AsyncBridgeDispatcher>(
         bridge, std::set<std::string>{"sync_push", "sync_pull", "run_auto_sync"},
@@ -59,6 +62,24 @@ int main() {
     if (!started) {
         return 1;
     }
+
+    auto read_dispatcher = std::make_unique<ohmymeme::AsyncBridgeDispatcher>(
+        bridge, std::set<std::string>{"get_settings"}, 1, 4);
+    std::promise<std::string> read_response;
+    read_dispatcher->dispatch(request(10, "get_settings"),
+                              [&](std::string response) {
+                                  read_response.set_value(std::move(response));
+                              });
+    auto read_future = read_response.get_future();
+    if (read_future.wait_for(std::chrono::milliseconds(250)) !=
+        std::future_status::ready) {
+        return 10;
+    }
+    const auto read = nlohmann::json::parse(read_future.get());
+    if (!read.at("ok") || !read.at("result").at("responsive")) {
+        return 11;
+    }
+    read_dispatcher->stop();
 
     std::promise<std::string> queued_response;
     dispatcher->dispatch(request(3, "sync_pull"),

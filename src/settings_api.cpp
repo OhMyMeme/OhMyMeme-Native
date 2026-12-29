@@ -52,13 +52,17 @@ BridgeDispatcher::Json project_settings(
         "webdav_user", "webdav_password", "webdav_path",
         "show_upload_progress", "show_upload_done", "show_download_progress",
         "show_download_done", "hidden_system_collections"};
-    static constexpr std::array<std::string_view, 11> settings_only = {
+    static constexpr std::array<std::string_view, 17> settings_only = {
         "copy_resize_mode", "qqnt_auto_sync_enabled",
         "qqnt_auto_sync_accounts", "qqnt_auto_sync_time",
         "qqnt_last_auto_sync_date", "quick_collect_hotkey",
         "wechat_auto_sync_enabled", "wechat_auto_sync_accounts",
         "wechat_last_auto_sync_date", "system_notifications_enabled",
-        "credential_reentry_required"};
+        "credential_reentry_required", "smart_suggestion_enabled",
+        "qq_native_suggestion_disabled",
+        "wechat_native_suggestion_disabled", "suggestion_trigger_strategy",
+        "suggestion_model_id",
+        "suggestion_index_state"};
     BridgeDispatcher::Json result = BridgeDispatcher::Json::object();
     for (const auto key : main_keys) {
         if (values.contains(key)) {
@@ -304,6 +308,12 @@ BridgeDispatcher::Json default_settings() {
         {"wechat_last_auto_sync_date", ""},
         {"quick_collect_hotkey", "Ctrl+Alt+M"},
         {"hidden_system_collections", BridgeDispatcher::Json::array()},
+        {"smart_suggestion_enabled", false},
+        {"qq_native_suggestion_disabled", false},
+        {"wechat_native_suggestion_disabled", false},
+        {"suggestion_trigger_strategy", "balanced"},
+        {"suggestion_model_id", ""},
+        {"suggestion_index_state", "not_ready"},
     };
 }
 
@@ -385,6 +395,12 @@ BridgeDispatcher::Json SettingsStore::reset() {
         {"show_download_progress", true},
         {"show_download_done", true},
         {"system_notifications_enabled", true},
+        {"smart_suggestion_enabled", false},
+        {"qq_native_suggestion_disabled", false},
+        {"wechat_native_suggestion_disabled", false},
+        {"suggestion_trigger_strategy", "balanced"},
+        {"suggestion_model_id", ""},
+        {"suggestion_index_state", "not_ready"},
     };
 }
 
@@ -546,6 +562,21 @@ void bind_settings_api(BridgeDispatcher& bridge, SettingsStore& store,
                                    next_hotkey != previous_hotkey;
         const bool change_quick = callbacks.quick_collect_hotkey_changed &&
                                   next_quick != previous_quick;
+        const auto strategy = merged.value(
+            "suggestion_trigger_strategy", std::string("balanced"));
+        if (strategy != "conservative" && strategy != "balanced" &&
+            strategy != "aggressive") {
+            return BridgeDispatcher::Json{
+                {"ok", false},
+                {"error", "invalid_suggestion_trigger_strategy"}};
+        }
+        if (merged.value("smart_suggestion_enabled", false) &&
+            !merged.value("qq_native_suggestion_disabled", false) &&
+            !merged.value("wechat_native_suggestion_disabled", false)) {
+            return BridgeDispatcher::Json{
+                {"ok", false},
+                {"error", "native_suggestion_confirmation_required"}};
+        }
         bool hotkey_applied = false;
         bool quick_applied = false;
         if (change_hotkey) {
@@ -597,8 +628,106 @@ void bind_settings_api(BridgeDispatcher& bridge, SettingsStore& store,
         if (callbacks.refresh_main) {
             callbacks.refresh_main();
         }
+        if (callbacks.suggestion_settings_changed &&
+            (args.at(0).contains("smart_suggestion_enabled") ||
+             args.at(0).contains("qq_native_suggestion_disabled") ||
+             args.at(0).contains("wechat_native_suggestion_disabled") ||
+             args.at(0).contains("suggestion_trigger_strategy"))) {
+            const bool enabled =
+                merged.value("smart_suggestion_enabled", false);
+            const bool newly_enabled =
+                enabled && !previous.value("smart_suggestion_enabled", false);
+            callbacks.suggestion_settings_changed(enabled, newly_enabled);
+        }
         return BridgeDispatcher::Json(nullptr);
     });
+    if (surface == SettingsApiSurface::Settings) {
+        bridge.bind("delete_suggestion_model",
+                    [callbacks](const BridgeDispatcher::Json& args) {
+                        if (!args.empty()) {
+                            throw std::invalid_argument(
+                                "delete_suggestion_model takes no arguments");
+                        }
+                        return callbacks.delete_suggestion_model
+                                   ? callbacks.delete_suggestion_model()
+                                   : BridgeDispatcher::Json{
+                                         {"ok", false},
+                                         {"error", "model_not_ready"}};
+                    });
+        bridge.bind("rebuild_suggestion_index",
+                    [callbacks](const BridgeDispatcher::Json& args) {
+                        if (!args.empty()) {
+                            throw std::invalid_argument(
+                                "rebuild_suggestion_index takes no arguments");
+                        }
+                        return callbacks.rebuild_suggestion_index
+                                   ? callbacks.rebuild_suggestion_index()
+                                   : BridgeDispatcher::Json{
+                                         {"ok", false},
+                                         {"error", "model_not_ready"}};
+                    });
+        bridge.bind("get_suggestion_model_progress",
+                    [callbacks](const BridgeDispatcher::Json& args) {
+                        if (!args.empty()) {
+                            throw std::invalid_argument(
+                                "get_suggestion_model_progress takes no arguments");
+                        }
+                        return callbacks.get_suggestion_model_progress
+                                   ? callbacks.get_suggestion_model_progress()
+                                   : BridgeDispatcher::Json{
+                                         {"status", "not_ready"},
+                                         {"bytes_done", 0},
+                                         {"bytes_total", 0}};
+                    });
+        bridge.bind("cancel_suggestion_model_download",
+                    [callbacks](const BridgeDispatcher::Json& args) {
+                        if (!args.empty()) {
+                            throw std::invalid_argument(
+                                "cancel_suggestion_model_download takes no arguments");
+                        }
+                        return callbacks.cancel_suggestion_model_download
+                                   ? callbacks.cancel_suggestion_model_download()
+                                   : BridgeDispatcher::Json{
+                                         {"ok", false},
+                                         {"error", "model_not_ready"}};
+                    });
+        bridge.bind("stop_suggestion_index_build",
+                    [callbacks](const BridgeDispatcher::Json& args) {
+                        if (!args.empty()) {
+                            throw std::invalid_argument(
+                                "stop_suggestion_index_build takes no arguments");
+                        }
+                        return callbacks.stop_suggestion_index_build
+                                   ? callbacks.stop_suggestion_index_build()
+                                   : BridgeDispatcher::Json{
+                                         {"ok", false},
+                                         {"error", "model_not_ready"}};
+                    });
+        bridge.bind("recheck_suggestion_build_resources",
+                    [callbacks](const BridgeDispatcher::Json& args) {
+                        if (!args.empty()) {
+                            throw std::invalid_argument(
+                                "recheck_suggestion_build_resources takes no arguments");
+                        }
+                        return callbacks.recheck_suggestion_build_resources
+                                   ? callbacks.recheck_suggestion_build_resources()
+                                   : BridgeDispatcher::Json{
+                                         {"ok", false},
+                                         {"error", "model_not_ready"}};
+                    });
+        bridge.bind("release_suggestion_model_memory",
+                    [callbacks](const BridgeDispatcher::Json& args) {
+                        if (!args.empty()) {
+                            throw std::invalid_argument(
+                                "release_suggestion_model_memory takes no arguments");
+                        }
+                        return callbacks.release_suggestion_model_memory
+                                   ? callbacks.release_suggestion_model_memory()
+                                   : BridgeDispatcher::Json{
+                                         {"ok", false},
+                                         {"error", "model_not_ready"}};
+                    });
+    }
     bridge.bind("reset_settings", [&store, callbacks](const BridgeDispatcher::Json& args) {
         if (!args.empty()) {
             throw std::invalid_argument("reset_settings takes no arguments");
@@ -657,6 +786,13 @@ void bind_settings_api(BridgeDispatcher& bridge, SettingsStore& store,
         }
         if (callbacks.refresh_main) {
             callbacks.refresh_main();
+        }
+        if (callbacks.suggestion_settings_changed) {
+            const bool enabled =
+                result.value("smart_suggestion_enabled", false);
+            const bool newly_enabled =
+                enabled && !previous.value("smart_suggestion_enabled", false);
+            callbacks.suggestion_settings_changed(enabled, newly_enabled);
         }
         return result;
     });

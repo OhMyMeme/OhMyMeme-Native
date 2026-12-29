@@ -440,8 +440,12 @@ void bind_network_api(BridgeDispatcher& bridge, Database& database,
             const auto input = trim(args.at(0).get<std::string>());
             const auto local = local_path_from(input);
             if (!local.empty()) {
-                return import_one(database, cache_directory, manifest_path,
-                                  local);
+                auto result = import_one(database, cache_directory,
+                                         manifest_path, local);
+                if (result.value("ok", false) && callbacks.memes_changed) {
+                    callbacks.memes_changed();
+                }
+                return result;
             }
             if (!settings.get().value("try_original_image", false)) {
                 return nlohmann::json{{"ok", false},
@@ -481,6 +485,9 @@ void bind_network_api(BridgeDispatcher& bridge, Database& database,
                                                manifest_path, final_path);
                 std::error_code error;
                 std::filesystem::remove(final_path, error);
+                if (result.value("ok", false) && callbacks.memes_changed) {
+                    callbacks.memes_changed();
+                }
                 return result;
             } catch (const std::exception& error) {
                 std::error_code cleanup_error;

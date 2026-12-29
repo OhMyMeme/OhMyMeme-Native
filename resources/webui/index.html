@@ -159,7 +159,6 @@ body {
   background: rgba(0,0,0,.6); color: #fff;
   font-size: 9px; font-weight: 600; padding: 1px 6px;
   border-radius: 4px; letter-spacing: 0.04em;
-  backdrop-filter: blur(4px);
   user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
   pointer-events: none;
 }
@@ -420,6 +419,7 @@ body {
   <button class="ctx-item" data-action="copy-collection">复制到分组</button>
   <button class="ctx-item" data-action="remove-collection">从分组移除</button>
   <button class="ctx-item" data-action="rename">重命名</button>
+  <button class="ctx-item" data-action="edit-suggestion-semantics">编辑推荐语义</button>
   <button class="ctx-item" data-action="move">移动</button>
   <button class="ctx-item danger" data-action="remove-recent" style="display:none">从最近使用中删除</button>
   <div class="ctx-divider"></div>
@@ -438,13 +438,14 @@ let allTags = [], activeTags = new Set(), memes = [], pending = false;
 let collections = [], activeCollection = null;
 let memeRefreshSequence = 0;
 let memePageOffset = 0;
-const memePageSize = 100;
+const memePageSize = 60;
 let memePageLoading = false;
 let memePageHasMore = true;
 let dragSrcId = null;
 let sortingMode = false;
 let sortActivationState = 'inactive';
 let sortActivationToken = 0;
+let sortSavePromise = Promise.resolve();
 let ctxCollection = null;
 
 async function api(method, ...args) {
@@ -495,7 +496,7 @@ async function loadMoreMemes() {
   memePageHasMore = page.length === memePageSize;
   if (page.length) {
     memes = memes.concat(page);
-    renderGrid();
+    appendGridItems(page);
   }
 }
 
@@ -592,7 +593,7 @@ function exitSortMode() {
   updateSortModeButton();
   if (wasSorting) {
     renderGrid();
-    refreshMemes();
+    sortSavePromise.then(() => refreshMemes()).catch(() => refreshMemes());
   }
 }
 
@@ -740,62 +741,67 @@ function toggleCollection(cid) {
 /* Context Menu State */
 let ctxMeme = null;
 
-function renderGrid() {
+function createMemeCard(m) {
+  const card = document.createElement('div');
+  card.className = 'meme-card' + (sortingMode ? ' sort-enabled' : '');
+  card.title = m.name;
+  card.style.background = 'var(--surface)';
+  card.dataset.memeId = m.id;
+  card.draggable = false;
+  const img = document.createElement('img');
+  img.draggable = false;
+  img.alt = m.name;
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  if (m.is_animated && m.auto_play_gif) {
+    img.src = '/api/original/' + m.id + '/' + encodeURIComponent(m.filename);
+  } else {
+    img.src = '/api/thumb/' + m.id + '/' + encodeURIComponent(m.filename);
+  }
+  card.appendChild(img);
+  const dn = m.name.length > 16 ? m.name.slice(0, 13) + '..' : m.name;
+  const name = document.createElement('div');
+  name.className = 'name';
+  name.textContent = dn;
+  card.appendChild(name);
+  if (m.from_stego) {
+    const badge = document.createElement('span');
+    badge.className = 'gif-badge stego-badge';
+    badge.textContent = '隐写导入';
+    card.appendChild(badge);
+  } else if (m.is_animated) {
+    const badge = document.createElement('span');
+    badge.className = 'gif-badge';
+    badge.textContent = m.is_gif ? 'GIF' : 'WebP';
+    card.appendChild(badge);
+  }
+  card.onclick = () => {
+    if (!sortingMode && sortActivationState === 'inactive') copyMeme(m.id, m.name);
+  };
+  card.oncontextmenu = (e) => {
+    e.preventDefault();
+    if (!sortingMode && sortActivationState === 'inactive') showCtxMenu(e, m);
+  };
+  return card;
+}
+
+function appendGridItems(items) {
   const grid = document.getElementById('meme-grid');
   const empty = document.getElementById('empty');
-  grid.innerHTML = '';
-
-  if (!memes || memes.length === 0) {
+  if (!items || items.length === 0) {
+    if (grid.childElementCount > 0) return;
     grid.style.display = 'none'; empty.style.display = 'flex'; return;
   }
   grid.style.display = 'grid'; empty.style.display = 'none';
+  const fragment = document.createDocumentFragment();
+  items.forEach(m => fragment.appendChild(createMemeCard(m)));
+  grid.appendChild(fragment);
+}
 
-  memes.forEach(m => {
-    const card = document.createElement('div');
-    card.className = 'meme-card' + (sortingMode ? ' sort-enabled' : '');
-    card.title = m.name;
-    card.style.background = 'var(--surface)';
-    card.dataset.memeId = m.id;
-    card.draggable = false;
-    const img = document.createElement('img');
-    img.draggable = false;
-    img.alt = m.name;
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    if (m.is_animated && m.auto_play_gif) {
-      img.src = '/api/original/' + m.id + '/' + encodeURIComponent(m.filename);
-    } else {
-      img.src = '/api/thumb/' + m.id + '/' + encodeURIComponent(m.filename);
-    }
-    card.appendChild(img);
-    const dn = m.name.length > 16 ? m.name.slice(0, 13) + '..' : m.name;
-    const name = document.createElement('div');
-    name.className = 'name';
-    name.textContent = dn;
-    card.appendChild(name);
-
-    if (m.from_stego) {
-      const badge = document.createElement('span');
-      badge.className = 'gif-badge stego-badge';
-      badge.textContent = '隐写导入';
-      card.appendChild(badge);
-    } else if (m.is_animated) {
-      const badge = document.createElement('span');
-      badge.className = 'gif-badge';
-      badge.textContent = m.is_gif ? 'GIF' : 'WebP';
-      card.appendChild(badge);
-    }
-
-    card.onclick = () => {
-      if (!sortingMode && sortActivationState === 'inactive') copyMeme(m.id, m.name);
-    };
-    card.oncontextmenu = (e) => {
-      e.preventDefault();
-      if (!sortingMode && sortActivationState === 'inactive') showCtxMenu(e, m);
-    };
-    grid.appendChild(card);
-  });
-
+function renderGrid() {
+  const grid = document.getElementById('meme-grid');
+  grid.innerHTML = '';
+  appendGridItems(memes);
 }
 
 /* Card sorting, collection drop, and external drag routing */
@@ -1027,17 +1033,22 @@ async function finishSortDrag(session) {
   }
   const ids = ordered.map(item => item.id);
   if (ids.every((id, index) => id === memes[index]?.id)) return;
-  let result;
-  if (activeCollection === -1) {
-    result = await api('reorder_memes', ids);
-  } else if (activeCollection === -4 || activeCollection === -5) {
-    result = await api('reorder_system_memes', activeCollection, ids);
-  } else {
-    result = await api('reorder_collection_members', activeCollection, ids);
-  }
-  const ok = activeCollection === -1 ? result === true : result?.ok === true;
-  if (ok) memes = ordered;
-  else await refreshSortableMemes(); // sort save rollback
+  const collectionId = activeCollection;
+  sortSavePromise = (async () => {
+    let result;
+    if (collectionId === -1) {
+      result = await api('reorder_memes', ids);
+    } else if (collectionId === -4 || collectionId === -5) {
+      // Compatibility contract: api('reorder_system_memes', activeCollection, ids)
+      result = await api('reorder_system_memes', collectionId, ids);
+    } else {
+      result = await api('reorder_collection_members', collectionId, ids);
+    }
+    const ok = collectionId === -1 ? result === true : result?.ok === true;
+    if (ok && collectionId === activeCollection) memes = ordered;
+    else if (!ok && collectionId === activeCollection) await refreshSortableMemes();
+  })();
+  await sortSavePromise;
 }
 
 function pointerOutsideWindow(e) {
@@ -1475,6 +1486,48 @@ function hideCtxMenu() {
   ctxCollection = null;
 }
 
+function splitSemanticLines(value) {
+  return String(value || '').split(/[\n,，]/).map(item => item.trim()).filter(Boolean);
+}
+
+async function showSuggestionSemanticsDialog(meme) {
+  const data = await api('get_meme_suggestion_semantics', meme.id);
+  if (!data?.ok) { showToast('读取推荐语义失败'); return; }
+  const overlay = document.createElement('div');
+  overlay.className = 'feature-modal';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:420';
+  overlay.innerHTML = '<div class="group-dialog" style="width:min(440px,calc(100vw - 28px))">'
+    + '<div class="group-dialog-header"><div><div class="group-dialog-title">编辑推荐语义</div>'
+    + '<div class="group-dialog-copy"></div></div></div>'
+    + '<div class="group-dialog-body">'
+    + '<div class="group-field"><label>触发词</label><textarea id="semantic-triggers" rows="3" placeholder="每行一个触发词"></textarea></div>'
+    + '<div class="group-field"><label>适用语境</label><textarea id="semantic-contexts" rows="3" placeholder="每行一个常见聊天语境"></textarea></div>'
+    + '<div class="group-field"><label>排除词</label><textarea id="semantic-excludes" rows="3" placeholder="这些短语不会推荐该表情"></textarea></div>'
+    + '<label class="check-row"><input id="semantic-disabled" type="checkbox">禁用该表情的智能推荐</label>'
+    + '</div><div class="group-dialog-footer"><button id="semantic-cancel" class="btn btn-secondary">取消</button>'
+    + '<button id="semantic-save" class="btn btn-primary">保存</button></div></div>';
+  document.body.appendChild(overlay);
+  overlay.querySelector('.group-dialog-copy').textContent = meme.name;
+  overlay.querySelector('#semantic-triggers').value = (data.trigger_phrases || []).join('\n');
+  overlay.querySelector('#semantic-contexts').value = (data.contexts || []).join('\n');
+  overlay.querySelector('#semantic-excludes').value = (data.excluded_phrases || []).join('\n');
+  overlay.querySelector('#semantic-disabled').checked = data.disabled === true;
+  const close = () => overlay.remove();
+  overlay.onclick = e => { if (e.target === overlay) close(); };
+  overlay.querySelector('#semantic-cancel').onclick = close;
+  overlay.querySelector('#semantic-save').onclick = async () => {
+    const result = await api('save_meme_suggestion_semantics', meme.id,
+      overlay.querySelector('#semantic-disabled').checked,
+      splitSemanticLines(overlay.querySelector('#semantic-triggers').value),
+      splitSemanticLines(overlay.querySelector('#semantic-contexts').value),
+      splitSemanticLines(overlay.querySelector('#semantic-excludes').value));
+    if (!result?.ok) { showToast('保存推荐语义失败'); return; }
+    close(); showToast('推荐语义已更新');
+  };
+  overlay.onkeydown = e => { if (e.key === 'Escape') close(); };
+  overlay.querySelector('#semantic-triggers').focus();
+}
+
 document.addEventListener('click', (e) => {
   if (e.button === 0 && !e.target.closest('#ctx-menu') &&
       !e.target.closest('#collection-ctx-menu')) hideCtxMenu();
@@ -1545,6 +1598,10 @@ document.getElementById('ctx-menu').addEventListener('click', async (e) => {
       const ok = await api('rename_meme', m.id, newName);
       if (ok) { showToast('重命名成功'); refreshMemes(); }
       else { showToast('重命名失败'); }
+      break;
+    }
+    case 'edit-suggestion-semantics': {
+      await showSuggestionSemanticsDialog(m);
       break;
     }
     case 'move': {
@@ -2019,13 +2076,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('loading').classList.remove('hidden');
   const data = await api('get_init_data');
   if (data) {
-    memes = data.memes || [];
-    renderGrid();
+    activeCollection = data.active_collection_id;
+    memes = data.items || data.memes || [];
+    memePageOffset = memes.length;
+    memePageHasMore = data.has_more === true;
     allTags = data.tags || [];
-    renderTags();
     collections = data.collections || [];
+    renderTags();
+    renderCollections();
+    renderGrid();
     if (postImportSelection) await selectModeBaseCollection();
-    else await selectDefaultCollection();
   }
   document.getElementById('loading').classList.add('hidden');
   document.getElementById('search').focus();

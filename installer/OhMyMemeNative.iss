@@ -1,4 +1,7 @@
 #include "..\build\generated\ProductVersion.iss"
+#ifndef ChineseMessagesFile
+  #define ChineseMessagesFile "compiler:Languages\ChineseSimplified.isl"
+#endif
 
 #define MyAppExeName "ohmymeme_native.exe"
 #define BuildDir "..\build\windows-release"
@@ -41,7 +44,7 @@ CloseApplications=yes
 RestartApplications=no
 
 [Languages]
-Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+Name: "chinesesimplified"; MessagesFile: "{#ChineseMessagesFile}"
 
 [Tasks]
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加快捷方式："; Flags: unchecked
@@ -50,6 +53,11 @@ Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: 
 Source: "{#BuildDir}\ohmymeme_native.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BuildDir}\ohmymeme_native.exe"; DestName: "ohmymeme_native_shutdown.exe"; Flags: dontcopy
 Source: "{#BuildDir}\libcrypto-3-x64.dll"; DestName: "libcrypto-3-x64.dll"; Flags: dontcopy
+Source: "{#BuildDir}\onnxruntime.dll"; DestName: "onnxruntime.dll"; Flags: dontcopy
+Source: "{#BuildDir}\onnxruntime_providers_shared.dll"; DestName: "onnxruntime_providers_shared.dll"; Flags: dontcopy
+Source: "{#BuildDir}\onnxruntime_providers_cuda.dll"; DestName: "onnxruntime_providers_cuda.dll"; Flags: dontcopy
+Source: "{#BuildDir}\onnxruntime-genai.dll"; DestName: "onnxruntime-genai.dll"; Flags: dontcopy
+Source: "{#BuildDir}\onnxruntime-genai-cuda.dll"; DestName: "onnxruntime-genai-cuda.dll"; Flags: dontcopy
 Source: "{#BuildDir}\libcurl.dll"; DestName: "libcurl.dll"; Flags: dontcopy
 Source: "{#BuildDir}\liblzma.dll"; DestName: "liblzma.dll"; Flags: dontcopy
 Source: "{#BuildDir}\libsharpyuv.dll"; DestName: "libsharpyuv.dll"; Flags: dontcopy
@@ -60,6 +68,16 @@ Source: "{#BuildDir}\z.dll"; DestName: "z.dll"; Flags: dontcopy
 Source: "{#BuildDir}\bz2.dll"; DestName: "bz2.dll"; Flags: dontcopy
 Source: "{#BuildDir}\zstd.dll"; DestName: "zstd.dll"; Flags: dontcopy
 Source: "{#BuildDir}\libcrypto-3-x64.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#BuildDir}\onnxruntime.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#BuildDir}\onnxruntime_providers_shared.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#BuildDir}\onnxruntime_providers_cuda.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#BuildDir}\onnxruntime-genai.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#BuildDir}\onnxruntime-genai-cuda.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#BuildDir}\cudart64_12.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#BuildDir}\cublas64_12.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#BuildDir}\cublasLt64_12.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#BuildDir}\cufft64_11.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#BuildDir}\cudnn*.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BuildDir}\libcurl.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BuildDir}\liblzma.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BuildDir}\libsharpyuv.dll"; DestDir: "{app}"; Flags: ignoreversion
@@ -74,8 +92,21 @@ Source: "{#BuildDir}\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignorever
 Source: "{#BuildDir}\resources\adb-help.txt"; DestDir: "{app}\resources"; Flags: ignoreversion
 Source: "{#BuildDir}\resources\webui\index.html"; DestDir: "{app}\resources\webui"; Flags: ignoreversion
 Source: "{#BuildDir}\resources\webui\settings.html"; DestDir: "{app}\resources\webui"; Flags: ignoreversion
+Source: "{#BuildDir}\resources\models\runtime_text\model_int8.onnx"; DestDir: "{app}\resources\models\runtime_text"; Flags: ignoreversion
+Source: "{#BuildDir}\resources\models\runtime_text\vocab.txt"; DestDir: "{app}\resources\models\runtime_text"; Flags: ignoreversion
+Source: "{#BuildDir}\resources\models\model-assets.json"; DestDir: "{app}\resources\models"; Flags: ignoreversion
+Source: "{#BuildDir}\resources\models\siglip2-network-labels.json"; DestDir: "{app}\resources\models"; Flags: ignoreversion
 Source: "{#BuildDir}\resources\licenses\WebView2-LICENSE.txt"; DestDir: "{app}\resources\licenses"; Flags: ignoreversion
 Source: "{#BuildDir}\resources\licenses\WebView2-NOTICE.txt"; DestDir: "{app}\resources\licenses"; Flags: ignoreversion
+Source: "{#BuildDir}\resources\licenses\ONNX-Runtime-LICENSE.txt"; DestDir: "{app}\resources\licenses"; Flags: ignoreversion
+Source: "{#BuildDir}\resources\licenses\ONNX-Runtime-ThirdPartyNotices.txt"; DestDir: "{app}\resources\licenses"; Flags: ignoreversion
+Source: "{#BuildDir}\resources\licenses\ONNX-Runtime-GenAI-LICENSE.txt"; DestDir: "{app}\resources\licenses"; Flags: ignoreversion
+Source: "{#BuildDir}\resources\licenses\ONNX-Runtime-GenAI-ThirdPartyNotices.txt"; DestDir: "{app}\resources\licenses"; Flags: ignoreversion
+Source: "{#BuildDir}\resources\licenses\NVIDIA-CUDA-Runtime.txt"; DestDir: "{app}\resources\licenses"; Flags: ignoreversion
+Source: "{#BuildDir}\resources\licenses\NVIDIA-cuBLAS.txt"; DestDir: "{app}\resources\licenses"; Flags: ignoreversion
+Source: "{#BuildDir}\resources\licenses\NVIDIA-cuFFT.txt"; DestDir: "{app}\resources\licenses"; Flags: ignoreversion
+Source: "{#BuildDir}\resources\licenses\NVIDIA-cuDNN.txt"; DestDir: "{app}\resources\licenses"; Flags: ignoreversion
+Source: "{#BuildDir}\resources\licenses\BGE-small-zh-v1.5.txt"; DestDir: "{app}\resources\licenses"; Flags: ignoreversion
 Source: "{#BuildDir}\resources\licenses\OpenSSL.txt"; DestDir: "{app}\resources\licenses"; Flags: ignoreversion
 Source: "{#BuildDir}\resources\licenses\SQLite.txt"; DestDir: "{app}\resources\licenses"; Flags: ignoreversion
 Source: "{#BuildDir}\resources\licenses\libwebp.txt"; DestDir: "{app}\resources\licenses"; Flags: ignoreversion
@@ -260,6 +291,11 @@ begin
   end;
   ExtractTemporaryFile('ohmymeme_native_shutdown.exe');
   ExtractTemporaryFile('libcrypto-3-x64.dll');
+  ExtractTemporaryFile('onnxruntime.dll');
+  ExtractTemporaryFile('onnxruntime_providers_shared.dll');
+  ExtractTemporaryFile('onnxruntime_providers_cuda.dll');
+  ExtractTemporaryFile('onnxruntime-genai.dll');
+  ExtractTemporaryFile('onnxruntime-genai-cuda.dll');
   ExtractTemporaryFile('libcurl.dll');
   ExtractTemporaryFile('liblzma.dll');
   ExtractTemporaryFile('libsharpyuv.dll');

@@ -5,6 +5,7 @@
 #include <windows.h>
 
 #include <fstream>
+#include <map>
 #include <string>
 
 namespace ohmymeme {
@@ -93,18 +94,33 @@ nlohmann::json build_manifest(Database& database,
                               const std::filesystem::path& output_path) {
     const auto rows = database.search("", {}, std::nullopt, false, std::nullopt,
                                       0, 999999);
+    std::map<long long, SuggestionOverride> suggestion_overrides;
+    for (auto override : database.suggestion_overrides()) {
+        suggestion_overrides.emplace(override.meme_id, std::move(override));
+    }
     nlohmann::json memes = nlohmann::json::array();
     for (const auto& row : rows) {
         const auto filename = row.at("filename").get<std::string>();
         const auto file_path = cache_directory / filename;
-        memes.push_back({
+        auto meme = nlohmann::json{
             {"filename", filename},
             {"name", row.value("original_name", file_path.stem().string())},
             {"sha256", row.value("file_hash", std::string())},
             {"file_size", row.value("file_size", 0LL)},
             {"mtime", std::filesystem::exists(file_path) ? unix_mtime(file_path)
                                                           : std::string()},
-        });
+        };
+        if (const auto found = suggestion_overrides.find(
+                row.at("id").get<long long>());
+            found != suggestion_overrides.end()) {
+            const auto& override = found->second;
+            meme["suggestion_override"] = {
+                {"disabled", override.disabled},
+                {"trigger_phrases", override.trigger_phrases},
+                {"excluded_phrases", override.excluded_phrases},
+                {"contexts", override.contexts}};
+        }
+        memes.push_back(std::move(meme));
     }
     const auto raw_collections = database.collections();
     auto data = nlohmann::json{

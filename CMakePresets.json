@@ -18,7 +18,9 @@
       "cacheVariables": {
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
         "CMAKE_MAKE_PROGRAM": "$env{VSINSTALLDIR}/Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja/ninja.exe",
-        "CMAKE_PREFIX_PATH": "${sourceDir}/vcpkg_installed/x64-windows"
+        "CMAKE_PREFIX_PATH": "${sourceDir}/vcpkg_installed/x64-windows",
+        "ONNXRUNTIME_ROOT": "${sourceDir}/.deps/onnxruntime-1.26.0",
+        "ONNXRUNTIME_GENAI_ROOT": "${sourceDir}/.deps/onnxruntime-genai-0.15.2"
       }
     },
     {

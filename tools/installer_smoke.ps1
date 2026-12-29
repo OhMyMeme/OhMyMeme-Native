@@ -62,9 +62,6 @@ if (-not $smokeRoot.StartsWith(
 if (-not (Test-Path -LiteralPath $installerPath -PathType Leaf)) {
     throw "Installer does not exist: $installerPath"
 }
-if ((Get-Item -LiteralPath $installerPath).Length -gt 33888634) {
-    throw "Installer exceeds the Python baseline size."
-}
 if ([IO.Path]::GetFileName($installerPath) -ne
     "OhMyMemeNative-$version-setup.exe") {
     throw "Installer filename does not match VERSION."
@@ -103,6 +100,23 @@ try {
         $requiredFiles = @(
             "ohmymeme_native.exe",
             "libcrypto-3-x64.dll",
+            "onnxruntime.dll",
+            "onnxruntime_providers_shared.dll",
+            "onnxruntime_providers_cuda.dll",
+            "onnxruntime-genai.dll",
+            "onnxruntime-genai-cuda.dll",
+            "cudart64_12.dll",
+            "cublas64_12.dll",
+            "cublasLt64_12.dll",
+            "cufft64_11.dll",
+            "cudnn64_9.dll",
+            "cudnn_adv64_9.dll",
+            "cudnn_cnn64_9.dll",
+            "cudnn_engines_precompiled64_9.dll",
+            "cudnn_engines_runtime_compiled64_9.dll",
+            "cudnn_graph64_9.dll",
+            "cudnn_heuristic64_9.dll",
+            "cudnn_ops64_9.dll",
             "libcurl.dll",
             "liblzma.dll",
             "libsharpyuv.dll",
@@ -117,6 +131,15 @@ try {
             "resources\adb-help.txt",
             "resources\licenses\WebView2-LICENSE.txt",
             "resources\licenses\WebView2-NOTICE.txt",
+            "resources\licenses\ONNX-Runtime-LICENSE.txt",
+            "resources\licenses\ONNX-Runtime-ThirdPartyNotices.txt",
+            "resources\licenses\ONNX-Runtime-GenAI-LICENSE.txt",
+            "resources\licenses\ONNX-Runtime-GenAI-ThirdPartyNotices.txt",
+            "resources\licenses\NVIDIA-CUDA-Runtime.txt",
+            "resources\licenses\NVIDIA-cuBLAS.txt",
+            "resources\licenses\NVIDIA-cuFFT.txt",
+            "resources\licenses\NVIDIA-cuDNN.txt",
+            "resources\licenses\BGE-small-zh-v1.5.txt",
             "resources\licenses\OpenSSL.txt",
             "resources\licenses\SQLite.txt",
             "resources\licenses\libwebp.txt",
@@ -129,7 +152,11 @@ try {
             "resources\licenses\bzip2.txt",
             "resources\licenses\zstd.txt",
             "resources\webui\index.html",
-            "resources\webui\settings.html"
+            "resources\webui\settings.html",
+            "resources\models\runtime_text\model_int8.onnx",
+            "resources\models\runtime_text\vocab.txt",
+            "resources\models\model-assets.json",
+            "resources\models\siglip2-network-labels.json"
         )
         $missingFiles = @($requiredFiles | Where-Object {
                 -not (Test-Path -LiteralPath (Join-Path $appRoot $_) -PathType Leaf)

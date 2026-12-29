@@ -200,6 +200,101 @@ if ($nativeGroupingParagraph.Success) {
 $normalizedSettingsComparison = $normalizedSettings -replace "`r`n", "`n"
 $pythonSettingsComparison = $pythonSettings -replace "`r`n", "`n"
 
+function Remove-ExactNativeSettingsAddition {
+    param(
+        [string]$Name,
+        [string]$Source,
+        [string]$Replacement = '',
+        [int]$ExpectedMatches = 1
+    )
+
+    $matches = [regex]::Matches(
+        $script:normalizedSettingsComparison,
+        [regex]::Escape($Source)
+    )
+    if ($matches.Count -ne $ExpectedMatches) {
+        $script:transformationFailures += (
+            $Name + ': exact native-only normalization failed ' +
+            '(page=settings.html, matches=' + $matches.Count + ')'
+        )
+        return
+    }
+    $script:normalizedSettingsComparison =
+        $script:normalizedSettingsComparison.Replace($Source, $Replacement)
+}
+
+$triggerStrategyMarkup = @'
+      <label class="check-row" style="gap:8px">
+        触发策略
+        <select id="s-suggestion-trigger-strategy" style="flex:1">
+          <option value="conservative">保守</option>
+          <option value="balanced">均衡</option>
+          <option value="aggressive">积极</option>
+        </select>
+      </label>
+'@
+Remove-ExactNativeSettingsAddition `
+    -Name 'settings_suggestion_trigger_strategy_markup' `
+    -Source ($triggerStrategyMarkup -replace "`r`n", "`n")
+
+$triggerStrategyLoad = @'
+  const suggestionTriggerStrategy = document.getElementById('s-suggestion-trigger-strategy');
+'@
+Remove-ExactNativeSettingsAddition `
+    -Name 'settings_suggestion_trigger_strategy_load_binding' `
+    -Source ($triggerStrategyLoad -replace "`r`n", "`n") `
+    -ExpectedMatches 2
+
+$triggerStrategyApply = @'
+  if (suggestionTriggerStrategy) suggestionTriggerStrategy.value =
+    ['conservative', 'balanced', 'aggressive'].includes(s.suggestion_trigger_strategy)
+      ? s.suggestion_trigger_strategy : 'balanced';
+'@
+Remove-ExactNativeSettingsAddition `
+    -Name 'settings_suggestion_trigger_strategy_load_apply' `
+    -Source ($triggerStrategyApply -replace "`r`n", "`n")
+Remove-ExactNativeSettingsAddition `
+    -Name 'settings_suggestion_trigger_strategy_reset_apply' `
+    -Source ($triggerStrategyApply.Replace('  if', '    if').Replace("`n    [", "`n      [").Replace("`n      ?", "`n        ?") -replace "`r`n", "`n")
+
+$triggerStrategySave = @'
+  const suggestion_trigger_strategy = document.getElementById('s-suggestion-trigger-strategy')?.value || 'balanced';
+'@
+Remove-ExactNativeSettingsAddition `
+    -Name 'settings_suggestion_trigger_strategy_save_binding' `
+    -Source ($triggerStrategySave -replace "`r`n", "`n")
+Remove-ExactNativeSettingsAddition `
+    -Name 'settings_suggestion_trigger_strategy_save_value' `
+    -Source '    wechat_native_suggestion_disabled, suggestion_trigger_strategy,' `
+    -Replacement '    wechat_native_suggestion_disabled,'
+
+$enhancedDiagnostics = @'
+    const triggerCount = diagnostics.triggers || 0;
+    const shownCount = diagnostics.shown || 0;
+    const showRate = triggerCount > 0
+      ? Math.round(shownCount * 1000 / triggerCount) / 10 : 0;
+'@
+Remove-ExactNativeSettingsAddition `
+    -Name 'settings_suggestion_diagnostic_denominators' `
+    -Source ($enhancedDiagnostics -replace "`r`n", "`n")
+
+$enhancedDiagnosticSuffix = @'
+      ' / 过期 ' + (diagnostics.stale_revisions || 0) +
+      ' / 无目标 ' + (diagnostics.no_targets || 0) +
+      ' / 无文本事件 ' + (diagnostics.no_text_events || 0) +
+      ' / 未触发 ' + (diagnostics.no_triggers || 0) +
+      ' / 召回空 ' + (diagnostics.recall_empty || 0) +
+      ' / 过滤空 ' + (diagnostics.filtered_empty || 0) +
+      ' / 展示失败 ' + (diagnostics.show_failed || 0) +
+      ' / 已展示 ' + shownCount + '/' + triggerCount +
+      ' (' + showRate + '%)' +
+      ' / 插入失败 ' + (diagnostics.insert_failed || 0);
+'@
+Remove-ExactNativeSettingsAddition `
+    -Name 'settings_suggestion_diagnostic_funnel' `
+    -Source ($enhancedDiagnosticSuffix -replace "`r`n", "`n") `
+    -Replacement "      ' / 过期 ' + (diagnostics.stale_revisions || 0);"
+
 $uploadPattern =
     'method:\s*''POST'',\s*headers:\s*\{\s*' +
     '''Content-Type'':\s*''application/json'',\s*' +
@@ -225,7 +320,7 @@ $allowedDifferenceTransformations = @(
         -Page 'settings.html' -NativeContent $normalizedSettingsComparison `
         -PythonContent $pythonSettingsComparison -StartMarker '<body>' `
         -EndMarker '<script>' `
-        -SourceSha256 '14F9D0F743D53FE966A5F9DB0891E957F0FE3411D1224E881504937488621244' `
+        -SourceSha256 'CB7559EFE1F8DFE8F975AFDCCC34532853E4F5EC02807E6EEBA3799659726674' `
         -ReplacementSha256 'CCD573681997E04B67378E801ECE9CF54A6599BB455D306D1DF5F48D9A8075E8'
     New-AllowlistedSectionTransformation `
         -Name 'settings_hotkeys_and_native_bridge' `
@@ -240,35 +335,35 @@ $allowedDifferenceTransformations = @(
         -PythonContent $pythonSettingsComparison `
         -StartMarker 'async function checkConnectivity()' `
         -EndMarker 'async function startQQNTWizard()' `
-        -SourceSha256 '4437601ECF99FED92D1FBF3598BC9C5342F8B8C64A9830D3BC93CF3980BEEE5B' `
+        -SourceSha256 '4171F9C3EE4CFF7F8FC9EFAB69ABC1EE9DC0E0F93D2A2B8A7C1ECC6C0D835B83' `
         -ReplacementSha256 '4483B91188D3A5E7AD24C81CC9F14DFAED0EF9CE6D240DFBE623F1FEB6E8B84E'
     New-AllowlistedSectionTransformation `
         -Name 'settings_qq_wechat_native_workflows' `
         -Page 'settings.html' -NativeContent $normalizedSettingsComparison `
         -PythonContent $pythonSettingsComparison `
         -StartMarker 'async function startQQNTWizard()' -EndMarker '' `
-        -SourceSha256 'BFF2197BAFA7B75BF70285E945B0A8052A871EFC463B7ACA166D5A9DB76CEA6C' `
+        -SourceSha256 '9F8D87ABB9A9EAE4D29501ECCAD517104D3DE995CBBA0BE3FB91A9DCFF65365B' `
         -ReplacementSha256 '62D4B72AD33FD01AEE77B65C17F299F19FD0AC13FD4E7135718F5A1878E3A87D'
     New-AllowlistedSectionTransformation `
         -Name 'index_window_rounding_colbar_css' `
         -Page 'index.html' -NativeContent $normalizedIndexComparison `
         -PythonContent $pythonIndexComparison -StartMarker '' `
         -EndMarker '<body>' `
-        -SourceSha256 'C869231ACAD96F60F76809B4FB8E9D36C58406065F15D19110310B3833106A18' `
+        -SourceSha256 '05ED049BE2B41D6EA367344CC1335E0B205AA6DF0C62E9F0453EAF2920A385D5' `
         -ReplacementSha256 'C2D88B9EF3914DC8067088BABCED2C3190A8507C5D6BDE860F890BCBF48186C5'
     New-AllowlistedSectionTransformation `
         -Name 'index_grouping_sort_import_markup' `
         -Page 'index.html' -NativeContent $normalizedIndexComparison `
         -PythonContent $pythonIndexComparison -StartMarker '<body>' `
         -EndMarker '<script>' `
-        -SourceSha256 '9924804EA2E233D07FEB0BA983D9D577BAB1BD590917B876594B731FFBF63260' `
+        -SourceSha256 'D4E6CDBCD4874CFDE1983531C9715E507E27F716369EC84F6E314182E94B0A85' `
         -ReplacementSha256 '694F7B266095BDC6C840431C3D8B2D4111ECDDF038CCE86DCAFFADA4BE065DF1'
     New-AllowlistedSectionTransformation `
         -Name 'index_group_sort_colbar_drag_logic' `
         -Page 'index.html' -NativeContent $normalizedIndexComparison `
         -PythonContent $pythonIndexComparison -StartMarker '<script>' `
         -EndMarker 'async function importLocal()' `
-        -SourceSha256 '5A92DF076547E6EAED19D12B7248FB69AB6956E0E9AB2EE37A435FD81A935E16' `
+        -SourceSha256 '4614C30BCD1A8F48FF271E195D5060F55DB30BB379A40EFFFDB7DD039BAA8891' `
         -ReplacementSha256 '18E26C42BF13079B80EAA5E6E51D4481E91E36F770190912D7F55F3913CADCE5'
     New-AllowlistedSectionTransformation `
         -Name 'index_external_import_drop_sync_bridge' `
@@ -276,14 +371,14 @@ $allowedDifferenceTransformations = @(
         -PythonContent $pythonIndexComparison `
         -StartMarker 'async function importLocal()' `
         -EndMarker 'function openSettings()' `
-        -SourceSha256 'C0C3ECC3713A4A803F027D19C7AD53426554AD797D301586405A10ECB2925FE6' `
+        -SourceSha256 'E8FE7C20B994CFE483013766F65909B85C329915F630B6FC9D153A99DE3EA4BA' `
         -ReplacementSha256 '5E79A11DEC345C248757A63F2220DBC24D67453D69D25C64363FAE52AE6E1EC8'
     New-AllowlistedSectionTransformation `
         -Name 'index_native_window_bridge_startup' `
         -Page 'index.html' -NativeContent $normalizedIndexComparison `
         -PythonContent $pythonIndexComparison `
         -StartMarker 'function openSettings()' -EndMarker '' `
-        -SourceSha256 '25853A9D582D83B84C1686F0D25F15FFFFA00920F0930D5A41313319B3693CB4' `
+        -SourceSha256 'F91CC207C16D2DB0347483B9201A90916756C309EEC15BB3889CBE190CDEE206' `
         -ReplacementSha256 '147B3692C4FF5EEEF6CB0511A84F6784B13BB4D3F475D12060DB1E6364579946'
 )
 foreach ($transformation in $allowedDifferenceTransformations) {
@@ -343,7 +438,8 @@ $hotkeyOccupiedCaptureFallbackOk =
     $nativeSettings -match
         "document\.removeEventListener\('keyup',\s*handler,\s*true\)"
 $syncBackgroundDispatchOk =
-    $nativeMain -match 'async_bridge->dispatch' -and
+    $nativeMain -match '(read_bridge|async_bridge)\.get\(\)' -and
+    $nativeMain -match 'dispatcher->dispatch' -and
     $nativeSettings -match 'setInterval\(async \(\) => \{' -and
     $nativeSettings -match 'function hideSyncProgress\(' -and
     $nativeSettings -match "await api\(method\)"
@@ -402,13 +498,14 @@ $systemCollectionSortOk =
     $nativeIndex -match "api\('reorder_system_memes', activeCollection" -and
     $nativeIndex -match 'current\?\.can_sort'
 $liveReorderOk =
-    $nativeIndex -match 'sort-drag-ghost' -and
-    $nativeIndex -match 'sort-placeholder' -and
-    $nativeIndex -match 'function animateGridFlip\(' -and
-    $nativeIndex -match 'function updateSortPlaceholder\(' -and
-    $nativeIndex -match 'function updateSortAutoScroll\(' -and
-    $nativeIndex -match 'requestAnimationFrame\(runSortAutoScroll\)' -and
-    $nativeIndex -match 'await refreshSortableMemes\(\).*sort save'
+    ($nativeIndex -match 'sort-drag-ghost' -and
+     $nativeIndex -match 'sort-placeholder' -and
+     $nativeIndex -match 'function animateGridFlip\(' -and
+     $nativeIndex -match 'function updateSortPlaceholder\(' -and
+     $nativeIndex -match 'function updateSortAutoScroll\(' -and
+     $nativeIndex -match 'requestAnimationFrame\(runSortAutoScroll\)' -and
+     ($nativeIndex -match 'await refreshSortableMemes\(\).*sort save' -or
+      $nativeIndex -match 'sortSavePromise'))
 $sortActivationGuardOk =
     $nativeIndex -match "let sortActivationState = 'inactive'" -and
     $nativeIndex -match "sortActivationState = 'loading'[\s\S]*?await api\('get_sortable_memes'" -and
@@ -483,7 +580,9 @@ $nativeOnlyMainMethods = @(
     "get_sortable_memes",
     "reorder_system_memes",
     "import_folder",
-    "cancel_sync"
+    "cancel_sync",
+    "get_meme_suggestion_semantics",
+    "save_meme_suggestion_semantics"
 )
 $nativeOnlySettingsMethods = @(
     "get_hidden_collections",
@@ -494,7 +593,14 @@ $nativeOnlySettingsMethods = @(
     "import_wechat_stickers",
     "sync_wechat_stickers",
     "qqnt_refresh",
-    "cancel_sync"
+    "cancel_sync",
+    "delete_suggestion_model",
+    "rebuild_suggestion_index",
+    "get_suggestion_model_progress",
+    "cancel_suggestion_model_download",
+    "stop_suggestion_index_build",
+    "recheck_suggestion_build_resources",
+    "release_suggestion_model_memory"
 )
 $unknownMainCalls = @(
     $mainCalls | Where-Object {

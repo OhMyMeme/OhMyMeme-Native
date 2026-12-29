@@ -1,0 +1,2 @@
+resources/models/runtime_text/vocab.txt -text
+resources/models/siglip2-network-labels.json -text

@@ -88,7 +88,14 @@ int main() {
     ohmymeme::BridgeDispatcher bridge;
     ohmymeme::DataApiPaths paths{root / "cache", root / "thumbnails",
                                  root / "meme-index.json"};
-    ohmymeme::bind_data_api(bridge, database, settings, paths);
+    long long deleted_embedding = 0;
+    ohmymeme::DataApiCallbacks callbacks;
+    int suggestion_metadata_changes = 0;
+    callbacks.suggestion_metadata_changed = [&] {
+        ++suggestion_metadata_changes;
+    };
+    callbacks.meme_deleted = [&](long long id) { deleted_embedding = id; };
+    ohmymeme::bind_data_api(bridge, database, settings, paths, callbacks);
 
     auto rows = call(bridge, "search_memes", {"", nlohmann::json::array(), nullptr})
                     .at("result");
@@ -112,6 +119,40 @@ int main() {
     if (call(bridge, "rename_meme", {first, "Alpha"}).at("result") != true ||
         database.get_by_id(first).at("original_name") != "Alpha") {
         return 4;
+    }
+
+    const auto initial_semantics =
+        call(bridge, "get_meme_suggestion_semantics", {first}).at("result");
+    if (!initial_semantics.at("ok") || initial_semantics.at("disabled") ||
+        !initial_semantics.at("trigger_phrases").empty() ||
+        !initial_semantics.at("contexts").empty() ||
+        !initial_semantics.at("excluded_phrases").empty()) {
+        return 28;
+    }
+    const auto saved_semantics = call(
+        bridge, "save_meme_suggestion_semantics",
+        {first, false, nlohmann::json::array({"人工触发", "阴阳一下"}),
+         nlohmann::json::array({"看到离谱发言"}),
+         nlohmann::json::array({"严肃通知"})});
+    const auto persisted_semantics =
+        call(bridge, "get_meme_suggestion_semantics", {first}).at("result");
+    if (!saved_semantics.at("result").at("ok") ||
+        persisted_semantics.at("trigger_phrases").size() != 2 ||
+        persisted_semantics.at("contexts").at(0) != "看到离谱发言" ||
+        persisted_semantics.at("excluded_phrases").at(0) != "严肃通知" ||
+        suggestion_metadata_changes != 1) {
+        return 29;
+    }
+    const auto semantic_manifest = nlohmann::json::parse(
+        std::ifstream(root / "meme-index.json", std::ios::binary));
+    const auto semantic_entry = std::find_if(
+        semantic_manifest.at("memes").begin(),
+        semantic_manifest.at("memes").end(), [first](const auto& meme) {
+            return meme.at("filename") == "a.png";
+        });
+    if (semantic_entry == semantic_manifest.at("memes").end() ||
+        !semantic_entry->contains("suggestion_override")) {
+        return 30;
     }
 
     if (call(bridge, "add_to_collection", {first, "Examples"}).at("result") !=
@@ -218,14 +259,16 @@ int main() {
     }
 
     const auto init = call(bridge, "get_init_data").at("result");
-    if (init.at("memes").size() != 2 || init.at("tags").size() != 1 ||
+    if (init.at("active_collection_id") != -1 ||
+        init.at("items").size() != 2 || init.at("memes") != init.at("items") ||
+        init.at("has_more") != false || init.at("tags").size() != 1 ||
         init.at("collections").size() != 6) {
         return 17;
     }
 
     if (call(bridge, "delete_meme", {first}).at("result") != true ||
         std::filesystem::exists(root / "cache" / "a.png") ||
-        !database.get_by_id(first).is_null()) {
+        !database.get_by_id(first).is_null() || deleted_embedding != first) {
         return 18;
     }
     if (call(bridge, "search_memes", {"", "bad"}).at("ok") != false) {
@@ -270,11 +313,21 @@ int main() {
                                                         static_first};
     const auto static_reorder =
         call(bridge, "reorder_system_memes", {-4, reversed_static_ids});
+    const auto browsable_reordered_static =
+        call(bridge, "search_memes",
+             {"", nlohmann::json::array(), -4, 0, 200})
+            .at("result");
+    const auto browsable_animated =
+        call(bridge, "search_memes",
+             {"", nlohmann::json::array(), -5, 0, 200})
+            .at("result");
     if (!static_reorder.at("result").at("ok") ||
         ids(call(bridge, "get_sortable_memes", {-4}).at("result")) !=
             reversed_static_ids ||
+        ids(browsable_reordered_static) != reversed_static_ids ||
         ids(call(bridge, "get_sortable_memes", {-5}).at("result")) !=
-            std::vector<long long>{second}) {
+            std::vector<long long>{second} ||
+        ids(browsable_animated) != std::vector<long long>{second}) {
         return 22;
     }
     const auto duplicate_system_order =

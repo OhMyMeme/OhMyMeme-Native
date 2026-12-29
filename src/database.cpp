@@ -69,9 +69,65 @@ CREATE TABLE IF NOT EXISTS system_meme_orders (
     sort_order INTEGER NOT NULL,
     PRIMARY KEY (system_key, meme_id)
 );
+CREATE TABLE IF NOT EXISTS suggestion_keywords (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    meme_id INTEGER NOT NULL REFERENCES memes(id) ON DELETE CASCADE,
+    keyword TEXT NOT NULL,
+    normalized_keyword TEXT NOT NULL,
+    intent TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL,
+    confidence REAL NOT NULL,
+    model_id TEXT NOT NULL DEFAULT '',
+    UNIQUE(meme_id, normalized_keyword, source, model_id)
+);
+CREATE TABLE IF NOT EXISTS suggestion_phrase_stats (
+    normalized_phrase TEXT PRIMARY KEY,
+    trigger_count INTEGER NOT NULL DEFAULT 0,
+    success_count INTEGER NOT NULL DEFAULT 0,
+    last_success_at TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS suggestion_feedback (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    phrase TEXT NOT NULL,
+    normalized_phrase TEXT NOT NULL,
+    intent TEXT NOT NULL DEFAULT '',
+    meme_id INTEGER NOT NULL REFERENCES memes(id) ON DELETE CASCADE,
+    file_hash TEXT NOT NULL,
+    model_id TEXT NOT NULL DEFAULT '',
+    client_kind TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS suggestion_index_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS suggestion_overrides (
+    meme_id INTEGER PRIMARY KEY REFERENCES memes(id) ON DELETE CASCADE,
+    disabled INTEGER NOT NULL DEFAULT 0,
+    trigger_phrases_json TEXT NOT NULL DEFAULT '[]',
+    excluded_phrases_json TEXT NOT NULL DEFAULT '[]',
+    contexts_json TEXT NOT NULL DEFAULT '[]',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS suggestion_semantic_documents (
+    meme_id INTEGER PRIMARY KEY REFERENCES memes(id) ON DELETE CASCADE,
+    file_hash TEXT NOT NULL,
+    pipeline_version TEXT NOT NULL,
+    model_contract TEXT NOT NULL,
+    document_json TEXT NOT NULL,
+    confidence REAL NOT NULL DEFAULT 0,
+    failure_reason TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
 CREATE INDEX IF NOT EXISTS idx_memes_hash ON memes(file_hash);
 CREATE INDEX IF NOT EXISTS idx_memes_name ON memes(filename);
 CREATE INDEX IF NOT EXISTS idx_recent_uses_at ON recent_uses(used_at);
+CREATE INDEX IF NOT EXISTS idx_suggestion_keywords_phrase
+ON suggestion_keywords(normalized_keyword, confidence DESC, meme_id ASC);
+CREATE INDEX IF NOT EXISTS idx_suggestion_keywords_meme
+ON suggestion_keywords(meme_id);
+CREATE INDEX IF NOT EXISTS idx_suggestion_feedback_phrase
+ON suggestion_feedback(normalized_phrase, meme_id, created_at DESC);
 )SQL";
 
 class Statement {
@@ -193,6 +249,21 @@ std::string trim(std::string value) {
     value.erase(std::find_if(value.rbegin(), value.rend(), not_space).base(),
                 value.end());
     return value;
+}
+
+std::vector<std::string> string_vector(const std::string& encoded) {
+    const auto value = nlohmann::json::parse(encoded, nullptr, false);
+    if (!value.is_array()) {
+        return {};
+    }
+    std::vector<std::string> result;
+    result.reserve(value.size());
+    for (const auto& item : value) {
+        if (item.is_string() && !item.get_ref<const std::string&>().empty()) {
+            result.push_back(item.get<std::string>());
+        }
+    }
+    return result;
 }
 
 std::pair<std::string, std::optional<std::string>> collection_metadata(
@@ -707,7 +778,14 @@ nlohmann::json Database::search(
         where.push_back("COALESCE(m.is_animated,0)=?");
         params.push_back(*animated);
     }
-    std::string sql = "SELECT m.* FROM memes m WHERE ";
+    const bool system_order = !collection_id && animated.has_value();
+    std::string sql = "SELECT m.* FROM memes m";
+    if (system_order) {
+        sql += " LEFT JOIN system_meme_orders smo ON smo.meme_id=m.id AND "
+               "smo.system_key='" +
+               std::string(*animated ? "animated" : "static") + "'";
+    }
+    sql += " WHERE ";
     for (std::size_t index = 0; index < where.size(); ++index) {
         if (index != 0) {
             sql += " AND ";
@@ -719,6 +797,10 @@ nlohmann::json Database::search(
                "WHERE mc.meme_id=m.id AND mc.collection_id=?),m.sort_order) "
                "ASC,m.sort_order ASC,m.updated_at DESC,m.id ASC";
         params.push_back(*collection_id);
+    } else if (system_order) {
+        sql += " ORDER BY CASE WHEN smo.sort_order IS NULL THEN 1 ELSE 0 END "
+               "ASC,smo.sort_order ASC,m.sort_order ASC,m.updated_at DESC,"
+               "m.id ASC";
     } else {
         sql += " ORDER BY m.sort_order ASC,m.updated_at DESC,m.id ASC";
     }
@@ -789,6 +871,286 @@ nlohmann::json Database::all(int offset, int limit) const {
     return query("SELECT * FROM memes ORDER BY sort_order ASC,updated_at DESC,id ASC "
                  "LIMIT ? OFFSET ?",
                  {limit, offset});
+}
+
+nlohmann::json Database::recommendation_candidates(
+    const std::string& text) const {
+    const auto pattern = "%" + text + "%";
+    return query(
+        "SELECT m.id,m.file_hash,m.filename,m.original_name,"
+        "CASE WHEN f.meme_id IS NULL THEN 0 ELSE 1 END AS suggestion_favorite,"
+        "COALESCE(r.used_at,'') AS suggestion_recent_at,"
+        "COALESCE((SELECT group_concat(name,char(31)) FROM ("
+        "SELECT t.name AS name FROM tags t JOIN meme_tags mt ON mt.tag_id=t.id "
+        "WHERE mt.meme_id=m.id ORDER BY t.name COLLATE NOCASE)),'') "
+        "AS suggestion_tags FROM memes m "
+        "LEFT JOIN favorites f ON f.meme_id=m.id "
+        "LEFT JOIN recent_uses r ON r.meme_id=m.id "
+        "WHERE (m.stego_of_hash IS NULL OR m.stego_of_hash='') AND ("
+        "m.filename LIKE ? OR m.original_name LIKE ? OR "
+        "(m.original_name<>'' AND ? LIKE '%' || m.original_name || '%') OR "
+        "EXISTS(SELECT 1 FROM meme_tags mt JOIN tags t ON t.id=mt.tag_id "
+        "WHERE mt.meme_id=m.id AND (t.name LIKE ? OR "
+        "? LIKE '%' || t.name || '%'))) ORDER BY m.id ASC",
+        {pattern, pattern, text, pattern, text});
+}
+
+nlohmann::json Database::embedding_sources() const {
+    return query(
+        "SELECT id,filename,file_hash,COALESCE(is_animated,0) AS is_animated "
+        "FROM memes WHERE "
+        "(stego_of_hash IS NULL OR stego_of_hash='') ORDER BY id ASC");
+}
+
+void Database::replace_suggestion_keywords(
+    const std::string& model_id,
+    const std::vector<SuggestionKeywordRecord>& records) {
+    std::scoped_lock lock(write_mutex_);
+    execute("BEGIN IMMEDIATE;");
+    try {
+        execute_write(
+            "DELETE FROM suggestion_keywords WHERE source<>'learned'");
+        for (const auto& record : records) {
+            if (record.meme_id <= 0 || record.keyword.empty() ||
+                record.normalized_keyword.empty() || record.source.empty()) {
+                continue;
+            }
+            execute_write(
+                "INSERT OR REPLACE INTO suggestion_keywords("
+                "meme_id,keyword,normalized_keyword,intent,source,confidence,"
+                "model_id) VALUES(?,?,?,?,?,?,?)",
+                {record.meme_id, record.keyword, record.normalized_keyword,
+                 record.intent, record.source, record.confidence,
+                 record.model_id.empty() ? model_id : record.model_id});
+        }
+        execute("COMMIT;");
+    } catch (...) {
+        execute("ROLLBACK;");
+        throw;
+    }
+}
+
+std::vector<SuggestionKeywordRecord> Database::suggestion_keywords() const {
+    const auto rows = query(
+        "SELECT sk.meme_id,sk.keyword,sk.normalized_keyword,sk.intent,"
+        "sk.source,sk.confidence,sk.model_id FROM suggestion_keywords sk "
+        "JOIN memes m ON m.id=sk.meme_id WHERE "
+        "(m.stego_of_hash IS NULL OR m.stego_of_hash='') ORDER BY "
+        "sk.normalized_keyword COLLATE NOCASE ASC,sk.confidence DESC,"
+        "sk.meme_id ASC");
+    std::vector<SuggestionKeywordRecord> records;
+    records.reserve(rows.size());
+    for (const auto& row : rows) {
+        records.push_back({row.at("meme_id").get<long long>(),
+                           row.at("keyword").get<std::string>(),
+                           row.at("normalized_keyword").get<std::string>(),
+                           row.at("intent").get<std::string>(),
+                           row.at("source").get<std::string>(),
+                           row.at("confidence").get<double>(),
+                           row.at("model_id").get<std::string>()});
+    }
+    return records;
+}
+
+std::vector<SuggestionKeywordRecord>
+Database::suggestion_keywords_for_phrase(
+    const std::string& normalized_phrase) const {
+    const auto rows = query(
+        "SELECT sk.meme_id,sk.keyword,sk.normalized_keyword,sk.intent,"
+        "sk.source,sk.confidence,sk.model_id FROM suggestion_keywords sk "
+        "JOIN memes m ON m.id=sk.meme_id WHERE sk.normalized_keyword=? AND "
+        "(m.stego_of_hash IS NULL OR m.stego_of_hash='') ORDER BY "
+        "sk.confidence DESC,sk.meme_id ASC",
+        {normalized_phrase});
+    std::vector<SuggestionKeywordRecord> records;
+    records.reserve(rows.size());
+    for (const auto& row : rows) {
+        records.push_back({row.at("meme_id").get<long long>(),
+                           row.at("keyword").get<std::string>(),
+                           row.at("normalized_keyword").get<std::string>(),
+                           row.at("intent").get<std::string>(),
+                           row.at("source").get<std::string>(),
+                           row.at("confidence").get<double>(),
+                           row.at("model_id").get<std::string>()});
+    }
+    return records;
+}
+
+void Database::record_suggestion_trigger(
+    const std::string& normalized_phrase) {
+    if (normalized_phrase.empty()) {
+        return;
+    }
+    std::scoped_lock lock(write_mutex_);
+    execute_write(
+        "INSERT INTO suggestion_phrase_stats(normalized_phrase,trigger_count) "
+        "VALUES(?,1) ON CONFLICT(normalized_phrase) DO UPDATE SET "
+        "trigger_count=trigger_count+1",
+        {normalized_phrase});
+}
+
+void Database::record_suggestion_success(
+    const std::string& phrase, const std::string& normalized_phrase,
+    const std::string& intent, long long meme_id,
+    const std::string& file_hash, const std::string& model_id,
+    const std::string& client_kind) {
+    if (normalized_phrase.empty() || meme_id <= 0 || file_hash.empty()) {
+        return;
+    }
+    std::scoped_lock lock(write_mutex_);
+    execute("BEGIN IMMEDIATE;");
+    try {
+        execute_write(
+            "INSERT INTO suggestion_feedback(phrase,normalized_phrase,intent,"
+            "meme_id,file_hash,model_id,client_kind) VALUES(?,?,?,?,?,?,?)",
+            {phrase, normalized_phrase, intent, meme_id, file_hash, model_id,
+             client_kind});
+        execute_write(
+            "INSERT INTO suggestion_phrase_stats(normalized_phrase,"
+            "trigger_count,success_count,last_success_at) VALUES(?,1,1,"
+            "datetime('now','localtime')) ON CONFLICT(normalized_phrase) DO "
+            "UPDATE SET success_count=success_count+1,last_success_at="
+            "datetime('now','localtime')",
+            {normalized_phrase});
+        execute_write(
+            "INSERT INTO suggestion_keywords(meme_id,keyword,"
+            "normalized_keyword,intent,source,confidence,model_id) "
+            "VALUES(?,?,?,?, 'learned',1.0,?) ON CONFLICT(meme_id,"
+            "normalized_keyword,source,model_id) DO UPDATE SET keyword="
+            "excluded.keyword,intent=excluded.intent,confidence=1.0",
+            {meme_id, phrase.empty() ? normalized_phrase : phrase,
+             normalized_phrase, intent, model_id});
+        execute("COMMIT;");
+    } catch (...) {
+        execute("ROLLBACK;");
+        throw;
+    }
+}
+
+int Database::suggestion_success_count(
+    const std::string& normalized_phrase, long long meme_id) const {
+    const auto rows = query(
+        "SELECT COUNT(*) AS count FROM suggestion_feedback WHERE "
+        "normalized_phrase=? AND meme_id=?",
+        {normalized_phrase, meme_id});
+    return rows.empty() ? 0 : rows.at(0).at("count").get<int>();
+}
+
+void Database::set_suggestion_index_meta(const std::string& key,
+                                         const std::string& value) {
+    if (key.empty()) {
+        return;
+    }
+    std::scoped_lock lock(write_mutex_);
+    execute_write(
+        "INSERT INTO suggestion_index_meta(key,value) VALUES(?,?) ON "
+        "CONFLICT(key) DO UPDATE SET value=excluded.value",
+        {key, value});
+}
+
+std::string Database::suggestion_index_meta(const std::string& key) const {
+    const auto rows =
+        query("SELECT value FROM suggestion_index_meta WHERE key=?", {key});
+    return rows.empty() ? std::string{} :
+                          rows.at(0).at("value").get<std::string>();
+}
+
+void Database::set_suggestion_override(
+    long long meme_id, bool disabled,
+    const std::vector<std::string>& trigger_phrases,
+    const std::vector<std::string>& excluded_phrases,
+    const std::vector<std::string>& contexts) {
+    if (meme_id <= 0) {
+        return;
+    }
+    std::scoped_lock lock(write_mutex_);
+    execute_write(
+        "INSERT INTO suggestion_overrides(meme_id,disabled,"
+        "trigger_phrases_json,excluded_phrases_json,contexts_json) "
+        "VALUES(?,?,?,?,?) ON CONFLICT(meme_id) DO UPDATE SET "
+        "disabled=excluded.disabled,trigger_phrases_json="
+        "excluded.trigger_phrases_json,excluded_phrases_json="
+        "excluded.excluded_phrases_json,contexts_json=excluded.contexts_json,"
+        "updated_at=datetime('now','localtime')",
+        {meme_id, disabled, nlohmann::json(trigger_phrases).dump(),
+         nlohmann::json(excluded_phrases).dump(),
+         nlohmann::json(contexts).dump()});
+}
+
+std::vector<SuggestionOverride> Database::suggestion_overrides() const {
+    const auto rows = query(
+        "SELECT so.meme_id,so.disabled,so.trigger_phrases_json,"
+        "so.excluded_phrases_json,so.contexts_json FROM suggestion_overrides "
+        "so JOIN memes m ON m.id=so.meme_id WHERE "
+        "(m.stego_of_hash IS NULL OR m.stego_of_hash='') ORDER BY so.meme_id");
+    std::vector<SuggestionOverride> result;
+    result.reserve(rows.size());
+    for (const auto& row : rows) {
+        result.push_back(
+            {row.at("meme_id").get<long long>(),
+             row.at("disabled").get<int>() != 0,
+             string_vector(row.at("trigger_phrases_json").get<std::string>()),
+             string_vector(row.at("excluded_phrases_json").get<std::string>()),
+             string_vector(row.at("contexts_json").get<std::string>())});
+    }
+    return result;
+}
+
+void Database::upsert_suggestion_semantic_document(
+    const SuggestionSemanticDocument& document) {
+    if (document.meme_id <= 0 || document.file_hash.empty() ||
+        document.pipeline_version.empty() || document.model_contract.empty()) {
+        return;
+    }
+    std::scoped_lock lock(write_mutex_);
+    execute_write(
+        "INSERT INTO suggestion_semantic_documents(meme_id,file_hash,"
+        "pipeline_version,model_contract,document_json,confidence,"
+        "failure_reason) VALUES(?,?,?,?,?,?,?) ON CONFLICT(meme_id) DO UPDATE "
+        "SET file_hash=excluded.file_hash,pipeline_version="
+        "excluded.pipeline_version,model_contract=excluded.model_contract,"
+        "document_json=excluded.document_json,confidence=excluded.confidence,"
+        "failure_reason=excluded.failure_reason,updated_at="
+        "datetime('now','localtime')",
+        {document.meme_id, document.file_hash, document.pipeline_version,
+         document.model_contract, document.document.dump(),
+         document.confidence, document.failure_reason});
+}
+
+std::optional<SuggestionSemanticDocument>
+Database::suggestion_semantic_document(long long meme_id) const {
+    const auto rows = query(
+        "SELECT meme_id,file_hash,pipeline_version,model_contract,document_json,"
+        "confidence,failure_reason FROM suggestion_semantic_documents WHERE "
+        "meme_id=?",
+        {meme_id});
+    if (rows.empty()) {
+        return std::nullopt;
+    }
+    const auto& row = rows.at(0);
+    auto document = nlohmann::json::parse(
+        row.at("document_json").get<std::string>(), nullptr, false);
+    if (document.is_discarded()) {
+        document = nlohmann::json::object();
+    }
+    return SuggestionSemanticDocument{
+        row.at("meme_id").get<long long>(),
+        row.at("file_hash").get<std::string>(),
+        row.at("pipeline_version").get<std::string>(),
+        row.at("model_contract").get<std::string>(), std::move(document),
+        row.at("confidence").get<double>(),
+        row.at("failure_reason").get<std::string>()};
+}
+
+std::size_t Database::suggestion_semantic_document_count() const {
+    const auto rows = query(
+        "SELECT COUNT(*) AS count FROM suggestion_semantic_documents sd "
+        "JOIN memes m ON m.id=sd.meme_id WHERE "
+        "(m.stego_of_hash IS NULL OR m.stego_of_hash='')");
+    return rows.empty()
+               ? 0
+               : static_cast<std::size_t>(
+                     rows.at(0).at("count").get<long long>());
 }
 
 nlohmann::json Database::system_memes(bool animated) const {
